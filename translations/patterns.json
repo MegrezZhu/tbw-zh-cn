@@ -2400,6 +2400,34 @@
     "replacement": "$1·$2"
   },
   {
+    "pattern": "^(?i)(\\d+)\\s+Perk Points?(</color>)(<color=[^>]+>)\\s+to spend(</color>)$",
+    "replacement": "$1 个专长点$2$3可用$4"
+  },
+  {
+    "pattern": "^(?i)(<color=[^>]+>)(\\d+)\\s+Perk Points?(</color>)(<color=[^>]+>)\\s+to spend(</color>)$",
+    "replacement": "$1$2 个专长点$3$4可用$5"
+  },
+  {
+    "pattern": "^(?i)([+-]?\\d+(?:<space=[^>]+>[+-](?:<space=[^>]+>\\d+)?)?|X(?:<space=[^>]+>\\+)?)(\\s*(?:<space=[^>]+>\\s*)*)(<color=[^>]+>)(\\s*(?:<space=[^>]+>\\s*)*)(Damage|Knockback|Mana|Action(?:\\s*Point)?s?|Health|Armou?r|Stability)(</color>)$",
+    "replacement": "$1$2$3$4$5$6"
+  },
+  {
+    "pattern": "^(?i)(<color=[^>]+>\\s*)([+-]?\\d+(?:<space=[^>]+>[+-](?:<space=[^>]+>\\d+)?)?|X(?:<space=[^>]+>\\+)?)(\\s*(?:<space=[^>]+>\\s*)*)(Damage|Knockback|Mana|Action(?:\\s*Point)?s?|Health|Armou?r|Stability)(</color>)$",
+    "replacement": "$1$2$3$4$5"
+  },
+  {
+    "pattern": "^(?i)Confidence\\s+(<color=[^>]+>)([^<\\r\\n]+)(</color>)$",
+    "replacement": "信心 $1$2$3"
+  },
+  {
+    "pattern": "^(?i)([0-9/]+)\\s+Perks$",
+    "replacement": "$1 专长"
+  },
+  {
+    "pattern": "^(?i)([0-9/]+)\\s+Attunements$",
+    "replacement": "$1 调谐"
+  },
+  {
     "pattern": "^([^\\r\\n]+?)\\s+\\(([^\\r\\n()]+)\\)$",
     "replacement": "$1（$2）"
   }

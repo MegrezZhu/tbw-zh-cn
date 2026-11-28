@@ -23,8 +23,8 @@
 
 - **全量文本覆盖：**
   - **149 个 Ink 对话脚本**（共 `3,171` 条对白与选项片段），位于 `translations/ink/`
-  - **3,004 条静态界面、玩法、技能、专长、状态、教学与关卡词条**（含换行归一化共 `3,019` 个运行时键值），位于 `translations/strings.json`
-  - **590 条有序 `.NET` 正则规则**（支持深度受限的递归捕获组翻译），用于动态拼接的战斗 HUD、悬停详情、事件日志、随机敌人名、设置项与目标文本，位于 `translations/patterns.json`
+  - **3,029 条静态界面、玩法、技能、专长、状态、教学与关卡词条**（含 `\r\n`/`\r` 归一化共 `3,058` 个运行时键值），位于 `translations/strings.json`
+  - **608 条有序 `.NET` 正则规则**（支持深度受限的递归捕获组翻译），用于动态拼接的战斗 HUD、悬停详情、事件日志、随机敌人名、设置项与目标文本，位于 `translations/patterns.json`
 - **按原版风格角色匹配的中文字体系统（`fonts/`）：**
   - 内置 4 款采用 **SIL OFL 1.1** 协议的简体中文字体，与原版英文字体视觉角色一一对应，并渲染为 `72pt`（`8px` 边距）`SDFAA` 动态 `2048x2048` 多图集 `TMP_FontAsset`（同时保留 Windows 系统字体兜底，详情见 `fonts/LICENSE.txt`）：
     - **粗体界面（`theboldfont*` / `The Bold Font*`）：** `tbw_ui_bold.otf` — *未来荧黑 紧缩体 Bold (Glow Sans SC Condensed Bold v0.93)*

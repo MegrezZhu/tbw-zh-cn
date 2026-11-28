@@ -172,6 +172,20 @@ def main():
         "Chaser": "追猎者",
         "End of enemy turn": "敌方回合结束",
         "Player ended their turn, starting enemy turn": "玩家结束了回合，敌方回合开始",
+        "Outfits": "装扮",
+        "OUTFITS": "装扮",
+        "outfits": "装扮",
+        "Chats": "闲聊",
+        "CHATS": "闲聊",
+        "chats": "闲聊",
+        "Briefing": "简报",
+        "BRIEFING": "简报",
+        "Storm Witch": "风暴女巫",
+        "Riot Priest": "防暴牧师",
+        "Rebel Riot Priest": "叛军防暴牧师",
+        "Equipped": "已装备",
+        "Locked": "未解锁",
+        "Max Level": "满级",
     }
     for k, v in critical_overrides.items():
         if k not in strings_out:

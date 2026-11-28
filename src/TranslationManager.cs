@@ -35,7 +35,7 @@ namespace TBWSimplifiedChinese
         private static readonly object _logLock = new object();
         private static bool _untranslatedDirty;
 
-        private static readonly Regex _taggedLabelWithSpaceRegex = new Regex(@"^((?:<[^<>/]+>\s*)+)([^<>\r\n]+?)((?:\s*</[^<>]+>)+\s*<space=[^>]+>.*)$", RegexOptions.Compiled | RegexOptions.Singleline);
+        private static readonly Regex _taggedLabelWithSpaceRegex = new Regex(@"^((?:<[^<>/]+>\s*)+)([^<>\r\n]+?)((?:\s*</[^<>]+>)+\s*<space=[^>]+>[^<>]*)$", RegexOptions.Compiled | RegexOptions.Singleline);
         private static readonly Regex _leadingInlineTagRegex = new Regex(@"^((?:<(?:sprite|space|voffset|pos|indent|cspace|mspace)(?:\s+[^<>]*|=[^<>]*)?>\s*)+)(.+)$", RegexOptions.Compiled | RegexOptions.Singleline | RegexOptions.IgnoreCase);
         private static readonly Regex _moveOnSuffixRegex = new Regex(@"^(.+?)(\s+\[move on\])$", RegexOptions.Compiled | RegexOptions.Singleline);
         private static readonly Regex _addendumDoneRegex = new Regex(@"^([^\r\n]+?):\s*done$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
@@ -96,6 +96,19 @@ namespace TBWSimplifiedChinese
                         if (norm != kv.Key && !_exactMap.ContainsKey(norm))
                         {
                             _exactMap[norm] = kv.Value.Replace("\r\n", "\n");
+                        }
+                        string normNoCr = norm.Replace("\r", "");
+                        if (normNoCr != kv.Key)
+                        {
+                            string valNoCr = kv.Value.Replace("\r\n", "\n").Replace("\r", "");
+                            if (!_exactMap.ContainsKey(normNoCr))
+                            {
+                                _exactMap[normNoCr] = valNoCr;
+                            }
+                            if (!_ciMap.ContainsKey(normNoCr))
+                            {
+                                _ciMap[normNoCr] = valNoCr;
+                            }
                         }
                     }
                 }
@@ -456,6 +469,8 @@ namespace TBWSimplifiedChinese
                 }
             }
 
+            if (TryTranslateMultiSpriteRow(norm, depth, out output)) return true;
+
             Match sm = _taggedLabelWithSpaceRegex.Match(norm);
             if (sm.Success)
             {
@@ -522,6 +537,152 @@ namespace TBWSimplifiedChinese
             return true;
         }
 
+        private static readonly Regex _danglingLeadingCloseRegex = new Regex(@"^(?:</(?:color|b|i|size|u|s)>)+", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex _danglingTrailingOpenRegex = new Regex(@"(?:<(?:color=[^<>]+|b|i|size=[^<>]+|u|s)>)+$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex _danglingLeadingOpenRegex = new Regex(@"^<(color|b|i|size|u|s)(?:=[^<>]+)?>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex _danglingTrailingCloseRegex = new Regex(@"</(color|b|i|size|u|s)>$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex _trailingSpaceSepRegex = new Regex(@"((?:\s*<space=[^>]+>\s*|\s+)+)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        private static bool TryTranslateMultiSpriteRow(string norm, int depth, out string output)
+        {
+            output = norm;
+            if (string.IsNullOrEmpty(norm) || depth >= MaxLookupDepth) return false;
+
+            List<int> starts = new List<int>();
+            int pos = 0;
+            while (pos < norm.Length)
+            {
+                int idx = norm.IndexOf("<sprite ", pos, StringComparison.OrdinalIgnoreCase);
+                if (idx < 0) break;
+                starts.Add(idx);
+                pos = idx + 8;
+            }
+            if (starts.Count < 2) return false;
+
+            StringBuilder sb = new StringBuilder(norm.Length + 32);
+            bool anyChanged = false;
+            if (starts[0] > 0)
+            {
+                string prefix = norm.Substring(0, starts[0]);
+                string prefixSep = "";
+                Match psep = _trailingSpaceSepRegex.Match(prefix);
+                string prefixCore = prefix;
+                if (psep.Success && psep.Index > 0)
+                {
+                    prefixCore = prefix.Substring(0, psep.Index);
+                    prefixSep = psep.Value;
+                }
+                string prefixZh = prefixCore;
+                if (HasAsciiLettersOutsideTags(prefixCore))
+                {
+                    string tmp;
+                    if (TranslateFragment(prefixCore, depth + 1, out tmp) && tmp != prefixCore)
+                    {
+                        prefixZh = tmp;
+                        anyChanged = true;
+                    }
+                }
+                sb.Append(prefixZh);
+                sb.Append(prefixSep);
+            }
+
+            for (int i = 0; i < starts.Count; i++)
+            {
+                int segStart = starts[i];
+                int segEnd = (i + 1 < starts.Count) ? starts[i + 1] : norm.Length;
+                string seg = norm.Substring(segStart, segEnd - segStart);
+                string sep = "";
+                string segCore = seg;
+                if (i + 1 < starts.Count)
+                {
+                    Match sm = _trailingSpaceSepRegex.Match(seg);
+                    if (sm.Success && sm.Index > 0)
+                    {
+                        segCore = seg.Substring(0, sm.Index);
+                        sep = sm.Value;
+                    }
+                }
+                string segZh = segCore;
+                if (HasAsciiLettersOutsideTags(segCore))
+                {
+                    string tmp;
+                    if (TranslateFragment(segCore, depth + 1, out tmp) && tmp != segCore)
+                    {
+                        segZh = tmp;
+                        anyChanged = true;
+                    }
+                }
+                sb.Append(segZh);
+                sb.Append(sep);
+            }
+
+            if (!anyChanged) return false;
+            output = sb.ToString();
+            return output != norm;
+        }
+
+        private static bool TryTranslateLineWithDanglingTags(string line, int depth, out string output)
+        {
+            output = line;
+            if (string.IsNullOrEmpty(line) || depth >= MaxLookupDepth) return false;
+
+            string leading = "";
+            string trailing = "";
+            string mid = line;
+
+            Match lc = _danglingLeadingCloseRegex.Match(mid);
+            if (lc.Success)
+            {
+                leading = leading + lc.Value;
+                mid = mid.Substring(lc.Length);
+            }
+
+            Match to = _danglingTrailingOpenRegex.Match(mid);
+            if (to.Success)
+            {
+                trailing = to.Value + trailing;
+                mid = mid.Substring(0, mid.Length - to.Length);
+            }
+
+            Match lo = _danglingLeadingOpenRegex.Match(mid);
+            if (lo.Success)
+            {
+                string tagName = lo.Groups[1].Value;
+                string closeTag = "</" + tagName + ">";
+                string afterOpen = mid.Substring(lo.Length);
+                if (afterOpen.IndexOf(closeTag, StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    leading = leading + lo.Value;
+                    mid = afterOpen;
+                }
+            }
+
+            Match tc = _danglingTrailingCloseRegex.Match(mid);
+            if (tc.Success)
+            {
+                string tagName = tc.Groups[1].Value;
+                string beforeClose = mid.Substring(0, mid.Length - tc.Length);
+                if (beforeClose.IndexOf("<" + tagName, StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    trailing = tc.Value + trailing;
+                    mid = beforeClose;
+                }
+            }
+
+            if (mid == line || string.IsNullOrEmpty(mid) || !HasAsciiLettersOutsideTags(mid))
+            {
+                return false;
+            }
+
+            string midOut;
+            if (TranslateFragment(mid, depth + 1, out midOut) && midOut != mid)
+            {
+                output = leading + midOut + trailing;
+                return true;
+            }
+            return false;
+        }
+
         private static bool TryTranslateMultiline(string norm, int depth, out string output)
         {
             output = norm;
@@ -534,7 +695,7 @@ namespace TBWSimplifiedChinese
                 string line = lines[i];
                 if (string.IsNullOrEmpty(line) || !HasAsciiLettersOutsideTags(line)) continue;
                 string lineOut;
-                if (TranslateFragment(line, depth + 1, out lineOut) && lineOut != line)
+                if ((TranslateFragment(line, depth + 1, out lineOut) || TryTranslateLineWithDanglingTags(line, depth + 1, out lineOut)) && lineOut != line)
                 {
                     lines[i] = lineOut;
                     anyChanged = true;

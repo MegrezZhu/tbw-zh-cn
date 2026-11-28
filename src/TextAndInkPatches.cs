@@ -204,12 +204,18 @@ namespace TBWSimplifiedChinese
             {
                 string ev = WbwEventualTextField != null ? (WbwEventualTextField.GetValue(__instance) as string) : null;
                 TMP_Text t = WbwTextField != null ? (WbwTextField.GetValue(__instance) as TMP_Text) : null;
+                if (t == null) t = __instance.GetComponent<TMP_Text>();
                 if (string.IsNullOrEmpty(ev) && t != null)
                 {
                     ev = t.text;
                 }
+                if (t != null && t.font != null)
+                {
+                    FontPatch.AttachFallbackToFont(t.font);
+                }
                 if (!string.IsNullOrEmpty(ev) && !TranslationManager.ContainsCjk(ev))
                 {
+                    if (t != null) TranslationManager.RememberOriginal(t, ev);
                     string zh = TranslationManager.Translate(ev);
                     if (zh != ev && WbwEventualTextField != null)
                     {

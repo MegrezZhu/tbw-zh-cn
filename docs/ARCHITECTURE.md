@@ -31,12 +31,12 @@ The bundled TMP SDF fonts (`atwriter SDF`, `OpenSansRegular SDF`, `Archivo-Black
 ## 3. Translation Lookup & Original-Text Retention (`TranslationManager.cs`)
 
 - **Lookup Pipeline (`TryLookupSingle` & `TryTranslateMixedCjk`, `MaxLookupDepth = 6`):**
-  1. Exact match (`strings.json`, `StringComparer.Ordinal`) and `\r\n` → `\n` normalized match.
+  1. Exact match (`strings.json`, `StringComparer.Ordinal`) plus `\r\n` → `\n` and standalone `\r` normalized keys.
   2. Leading/trailing whitespace trimming with whitespace restoration (`_exactMap` / `_ciMap`).
   3. Case-insensitive match (`StringComparer.OrdinalIgnoreCase`).
   4. Ordered `.NET` compiled regex rules (`patterns.json`) using `ApplyPatternWithCaptureTranslation` to recursively translate matched capture groups (`depth + 1`), while skipping hex colors, CSS/TMP color names (`_skipCaptureTokens`), tag-only tokens, build date stamps (`^20\d\d-\d\d-\d\d`), and self-referential captures (`raw == norm`).
-  5. Decoration & compound handling (`TryTranslateStatusVerbosePair`, `TryTranslateWithDecorations`): balanced outer rich-text tag peeling (`TryStripBalancedOuterTag`, avoiding sibling tag mismatch on compound `StatusItem` `verboseFormat` strings), trailing-space skill label peeling (`_taggedLabelWithSpaceRegex`), comma-separated `AbilityButton` cost/gain clause splitting (`TryLookupCostClauseList`), and leading inline `<sprite>`/`<space>`/`<voffset>`/`<pos>` tag peeling (`_leadingInlineTagRegex`).
-  6. Multi-line line-by-line fallback (`TryTranslateMultiline`) when `\n` is present.
+  5. Decoration & compound handling (`TryTranslateStatusVerbosePair`, `TryTranslateWithDecorations`): balanced outer rich-text tag peeling (`TryStripBalancedOuterTag`), horizontal multi-`<sprite>` stat bar splitting (`TryTranslateMultiSpriteRow`, before `_taggedLabelWithSpaceRegex`), trailing-space skill label peeling (`_taggedLabelWithSpaceRegex` capped at `[^<>]*$`), comma-separated `AbilityButton` cost/gain clause splitting (`TryLookupCostClauseList`), and leading inline `<sprite>`/`<space>`/`<voffset>`/`<pos>` tag peeling (`_leadingInlineTagRegex`).
+  6. Multi-line line-by-line fallback (`TryTranslateMultiline` with `TryTranslateLineWithDanglingTags` peeling newline-split `<color>`/`<b>`/etc. tags on Perks cards) when `\n` is present.
   7. Mixed CJK + English handling (`TryTranslateMixedCjk`): cleanly translates appended suffixes (`" [move on]"` → `" [继续]"`, `": done"`, `": N left"`), mixed `Costs`/`消耗` & `Gain`/`获得` badges, `StatusItem` `verboseFormat` pairs, and mixed multiline blocks without recording prose containing `"Mac-10"`/`"HUD"` as untranslated.
 - **Re-entrancy & Live EN/ZH Restoration:**
   - `[ThreadStatic] SuppressHook` prevents recursion during refreshes.
@@ -50,7 +50,7 @@ The bundled TMP SDF fonts (`atwriter SDF`, `OpenSansRegular SDF`, `Archivo-Black
   - `Ink.Runtime.Story(string)` constructor Prefix acts as a secondary safeguard when loading from `dialogFileName`.
 - **CJK Typewriter Cadence:**
   - `SpeechBubble.SetText` Postfix re-tokenizes CJK text (`TokenizeCjkForTypewriter`) into 1–2 Chinese character groups + trailing punctuation while preserving rich-text tags and `NewLine`. `SpeechBubble.GenerateText` Prefix builds the revealed text without appending ASCII `" "` spaces between CJK tokens.
-  - `WordByWordText.Initialise` translates `eventualText`, normalizes `linebreakPlaceholder` (`" <br> "`), tokenizes CJK cleanly, and `WordByWordText.Update` Postfix strips the trailing `" "` appended after non-ASCII tokens.
+  - `WordByWordText.Initialise` resolves `TMP_Text` via `GetComponent<TMP_Text>()` during `Awake()` (when `WordByWordText.text` is still null), translates `eventualText`, normalizes `linebreakPlaceholder` (`" <br> "`), tokenizes CJK cleanly, and `WordByWordText.Update` Postfix strips the trailing `" "` appended after non-ASCII tokens.
 - **UI, Tooltips & Nested SubMesh Isolation:**
   - Hooks `TMP_Text.text` setter, `TMP_Text.SetText` overloads, `TextMeshProUGUI.Awake`/`OnEnable`, `TextMeshPro.Awake`/`OnEnable`, `UnityEngine.UI.Text.text` setter / `OnEnable`, and `MainMenuButton.ContextMessage` / `MetaMenuButton.ContextMessage` getters.
   - `SanitizeSubMeshArray<TSub>` runs on `Awake`, `OnEnable`, and `RefreshTmpText` for both `TextMeshProUGUI` (`TMP_SubMeshUI`) and `TextMeshPro` (`TMP_SubMesh`) to strip foreign submesh references stolen from nested child `TMP_Text` components (e.g. `LevelEndStatItem.nameText` claiming `valueText`/`badgeText` submeshes, which previously wiped CJK fallback meshes during `AppearanceRoutine` activation).

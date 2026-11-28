@@ -23,8 +23,8 @@ A non-destructive **BepInEx 5** localization mod and full translation toolchain 
 
 - **Complete Coverage:**
   - **149 Ink dialogue scripts** (`3,171` dialogue and choice segments) in `translations/ink/`
-  - **3,004 static UI/gameplay/ability/perk/status/tutorial/level entries** (`3,019` runtime keys with newline normalization) in `translations/strings.json`
-  - **590 ordered `.NET` regex rules** (with depth-limited recursive capture-group translation) for formatted/concatenated runtime HUD, tooltips, combat event logs, procedural enemy names, options, and objective text in `translations/patterns.json`
+  - **3,029 static UI/gameplay/ability/perk/status/tutorial/level entries** (`3,058` runtime keys with `\r\n`/`\r` normalization) in `translations/strings.json`
+  - **608 ordered `.NET` regex rules** (with depth-limited recursive capture-group translation) for formatted/concatenated runtime HUD, tooltips, combat event logs, procedural enemy names, options, and objective text in `translations/patterns.json`
 - **Role-Matched Bundled Chinese Typography (`fonts/`):**
   - Bundles 4 SIL OFL 1.1 Simplified Chinese typefaces matched to the game's original font roles into `72pt` (`8px` padding) `SDFAA` dynamic `2048x2048` multi-atlas `TMP_FontAsset`s (with Windows OS fallbacks and `fonts/LICENSE.txt`):
     - **Bold UI (`theboldfont*` / `The Bold Font*`):** `tbw_ui_bold.otf` — *Glow Sans SC Condensed Bold* (`v0.93`)
