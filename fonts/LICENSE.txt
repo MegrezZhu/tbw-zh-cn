@@ -18,12 +18,12 @@ License, Version 1.1 (OFL-1.1).
    License: SIL Open Font License 1.1
    Role: Heavy Impact Display (chapter, location, zone-clear, and mission title cards)
 
-3. tbw_typewriter.ttf — Zhuque Fangsong Regular (朱雀仿宋技术预览版 Regular)
-   Version: 0.212
-   Source: https://github.com/TrionesType/zhuque (http://www.trionestype.com/)
-   Copyright 2023 JadeFoci (TrionesType / 璇玑造字)
+3. tbw_typewriter.ttf — LXGW Marker Gothic Regular (霞鹜漫黑 Regular)
+   Version: 1.012
+   Source: https://github.com/lxgw/LxgwMarkerGothic
+   Copyright 2021-2026 The LXGW Marker Gothic Project Authors (https://github.com/lxgw/LxgwMarkerGothic)
    License: SIL Open Font License 1.1
-   Role: Crisp Tactical Dossier / Fangsong Serif (speech bubbles, briefings, map labels)
+   Role: Stylized Comic / Typewriter Dialogue (speech bubbles, briefings, map labels)
 
 4. tbw_tactical_sans.ttf — Sarasa UI SC SemiBold (更纱黑体 UI SC SemiBold)
    Version: 1.0.44

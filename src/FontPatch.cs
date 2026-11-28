@@ -92,7 +92,7 @@ namespace TBWSimplifiedChinese
             {
                 case FontRole.HeavyDisplay: return 1.00f;
                 case FontRole.BoldUI: return 1.00f;
-                case FontRole.Typewriter: return 1.08f;
+                case FontRole.Typewriter: return 1.02f;
                 default: return 1.00f;
             }
         }
@@ -103,7 +103,7 @@ namespace TBWSimplifiedChinese
             {
                 case FontRole.HeavyDisplay: return 0.04f;
                 case FontRole.BoldUI: return 0.04f;
-                case FontRole.Typewriter: return 0.24f;
+                case FontRole.Typewriter: return 0.22f;
                 default: return 0.22f;
             }
         }
@@ -616,8 +616,8 @@ namespace TBWSimplifiedChinese
             if (mat.HasProperty("_WeightBold")) mat.SetFloat("_WeightBold", GetBoldStyleForRole(role));
 
             // Keep host preset dilations inside CJK-safe bounds:
-            // - Typewriter (ZhuqueFangsong) needs a small positive floor (+0.025) so -0.09/-0.22 host presets
-            //   never erode thin Fangsong horizontal hairlines into stair-stepped pixels.
+            // - Typewriter (LXGW Marker Gothic) uses neutral CJK bounds [-0.01, 0.03] so negative presets
+            //   never erode strokes while keeping marker lettering crisp inside speech bubbles.
             // - HeavyDisplay & BoldUI must stay near 0 dilate so +0.24 host presets (The Bold Font Shadowed)
             //   and heavy display headlines never collapse internal counters into blobs.
             if (mat.HasProperty("_FaceDilate"))
@@ -628,8 +628,8 @@ namespace TBWSimplifiedChinese
                 switch (role)
                 {
                     case FontRole.Typewriter:
-                        minD = 0.025f;
-                        maxD = 0.045f;
+                        minD = -0.01f;
+                        maxD = 0.03f;
                         break;
                     case FontRole.HeavyDisplay:
                         minD = -0.02f;
