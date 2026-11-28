@@ -1,0 +1,128 @@
+# 《战术破门巫师队》简体中文汉化补丁 (Tactical Breach Wizards)
+
+[English](README.md) | **简体中文**
+
+本仓库是一个基于 **BepInEx 5** 的非破坏性《战术破门巫师队》（*Tactical Breach Wizards*，Unity `2019.4.41f1` x64 Mono）**简体中文**汉化模组与完整翻译工具链。所有原版游戏二进制文件、Unity `.assets` 资源包与玩家存档均保持原样，不会被修改。
+
+## 效果预览
+
+- **主菜单（`BoldUI` 按钮字体 + `TacticalSans` CRT 终端字体）：**  
+  ![主菜单预览](screenshots/main_menu.png)
+- **剧情对话 — 打字机字体（`对话字体：打字机` / 香萃打字机体 W35）：**  
+  ![打字机对话预览](screenshots/dialogue_typewriter.png)
+- **剧情对话 — 普通字体（`对话字体：普通` / 更纱黑体 UI SC SemiBold）：**  
+  ![普通对话预览](screenshots/dialogue_plain.png)
+- **战术战斗界面（`HeavyDisplay` 片头署名、技能栏、行动点与事件日志）：**  
+  ![战斗界面预览](screenshots/combat_hud.png)
+- **游戏设置（内置 `语言：简体中文` 与 `对话字体` 实时切换）：**  
+  ![游戏设置预览](screenshots/gameplay_options.png)
+
+## 主要特性
+
+- **全量文本覆盖：**
+  - **149 个 Ink 对话脚本**（共 `3,171` 条对白与选项片段），位于 `translations/ink/`
+  - **2,732 条静态界面、玩法、技能、专长、状态、教学与关卡词条**（含换行归一化共 `2,747` 个运行时键值），位于 `translations/strings.json`
+  - **443 条有序 `.NET` 正则规则**（支持深度受限的递归捕获组翻译），用于动态拼接的战斗 HUD、设置项与目标文本，位于 `translations/patterns.json`
+- **按原版风格角色匹配的中文字体系统（`fonts/`）：**
+  - 内置 4 款采用 **SIL OFL 1.1** 协议的简体中文字体，与原版英文字体视觉角色一一对应，并渲染为 `54pt` `SDFAA` 动态多图集 `TMP_FontAsset`（同时保留 Windows 系统字体兜底，详情见 `fonts/LICENSE.txt`）：
+    - **粗体界面（`theboldfont*`）：** `tbw_ui_bold.otf` — *未来荧黑 紧缩体 ExtraBold (Glow Sans SC Condensed ExtraBold)*
+    - **重磅标题（`Archivo-Black*`）：** `tbw_display_heavy.otf` — *未来荧黑 紧缩体 Heavy (Glow Sans SC Condensed Heavy)*
+    - **打字机 / 档案文本（`atwriter*`、`Sitka*`）：** `tbw_typewriter.ttf` — *香萃打字机体 W35 (Xiangcui Dazijiti W35)*（`1.04x` 缩放）
+    - **战术无衬线与普通对话字体（`Bahnschrift*`、`OpenSansRegular`、`LiberationSans` 及全局后备）：** `tbw_tactical_sans.ttf` — *更纱黑体 UI SC SemiBold (Sarasa UI SC SemiBold)*
+  - 为带有投影、描边与发光效果的宿主材质自动镜像效果参数（`UNDERLAY_ON`、`OUTLINE_ON` / `_OutlineWidth`、`GLOW_ON`），支持游戏内 **`对话字体：打字机` ↔ `普通`** 实时切换，并兼容传统 `UnityEngine.UI.Text`。
+- **CJK 打字机逐字动画：** 针对 `SpeechBubble` 与 `WordByWordText` 实现中文 1–2 字节奏分词，避免在中文字符之间错误插入半角空格。
+- **游戏内语言切换与热键：** 在 **设置 → 游戏设置**（`GameplayOptionsPanel`）中新增原生 `语言：简体中文` / `Language: English` 切换按钮，并支持随时按 `F9` 实时切换中英文。
+
+## 仓库结构
+
+```text
+tbw-zh-cn/
+├── README.md
+├── README.zh-CN.md              # 简体中文说明文档
+├── GLOSSARY.md                  # 统一译名表与翻译风格规范
+├── .gitignore
+├── docs/
+│   ├── ARCHITECTURE.md          # 插件 Hook、字体回退与 Ink/UI 架构设计
+│   └── CONTRIBUTING.md          # 翻译校对与游戏更新后的维护指南
+├── fonts/                       # 内置 SIL OFL 1.1 简体中文字体
+│   ├── LICENSE.txt              # 字体来源与 SIL OFL 1.1 许可全文
+│   ├── tbw_ui_bold.otf          # 未来荧黑 紧缩体 ExtraBold
+│   ├── tbw_display_heavy.otf    # 未来荧黑 紧缩体 Heavy
+│   ├── tbw_typewriter.ttf       # 香萃打字机体 W35
+│   └── tbw_tactical_sans.ttf    # 更纱黑体 UI SC SemiBold
+├── screenshots/                 # 项目预览截图（1920x804 PNG）
+│   ├── main_menu.png
+│   ├── dialogue_typewriter.png
+│   ├── dialogue_plain.png
+│   ├── combat_hud.png
+│   └── gameplay_options.png
+├── src/                         # C# 5.0 BepInEx/Harmony 插件源码
+│   ├── Plugin.cs
+│   ├── FontPatch.cs
+│   ├── TranslationManager.cs
+│   ├── TextAndInkPatches.cs
+│   └── OptionsUiPatch.cs
+├── scripts/                     # 提取、校验、组装与构建脚本
+│   ├── build_plugin.ps1
+│   ├── validate_ink.ps1
+│   ├── extract_assets.py
+│   ├── extract_code_strings.ps1
+│   ├── build_and_validate_translations.py
+│   └── translate_workflow.py
+├── translated/                  # 分块翻译源文件（Ink 与 UI/数据）
+│   ├── ink_chunks/
+│   └── ui_chunks/
+└── translations/                # 随 DLL 部署的运行时翻译资源
+    ├── strings.json
+    ├── patterns.json
+    └── ink/
+```
+
+## 环境要求
+
+1. Steam 版 **Tactical Breach Wizards**（默认路径：`C:\Program Files (x86)\Steam\steamapps\common\Tactical Breach Wizards`）。
+2. 将 **BepInEx 5 (win x64)** 解压至游戏根目录（`BepInEx_win_x64_5.4.23.6.zip`）。
+   - 重要提示：请在 `<游戏目录>\BepInEx\config\BepInEx.cfg` 的 `[Chainloader]` 下将 `HideManagerGameObject = true` 设为开启，防止 Unity 2019 New Input System 启动时过早销毁 BepInEx 管理器对象，导致 `Start()`/`Update()` 无法执行。
+3. **编译与校验工具（仅贡献者需要）：**
+   - Windows .NET Framework 4.x `csc.exe`（`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`）
+   - PowerShell 5.1+
+   - Python 3.8+（提取与组装脚本仅依赖标准库）
+
+## 编译与部署
+
+在仓库根目录（`E:\dev\tbw-zh-cn`）运行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\build_plugin.ps1
+```
+
+可选参数：
+- `-GameDir "<path>"` — 指定自定义游戏安装路径。
+- `-SkipDeploy` — 仅编译生成 `build\TBWSimplifiedChinese.dll`，不复制到游戏目录。
+
+使用游戏自带的 `Ink-Libraries.dll` 校验全部 149 个 Ink 脚本，并在 `.NET` 中预编译校验所有正则规则：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\validate_ink.ps1
+```
+
+## 使用与配置
+
+- 通过 Steam 正常启动 *Tactical Breach Wizards*，模组默认以 **简体中文（`zh-CN`）** 启动。
+- 随时可通过 **设置 → 游戏设置 → 语言：简体中文**（或 **Options → Gameplay Options → Language: English**）切换语言，或直接按 **`F9`** 键即时切换。
+- 配置文件保存在 `<游戏目录>\BepInEx\config\com.tbw.simplifiedchinese.cfg`：
+
+```ini
+[General]
+Language = zh-CN
+ToggleHotkey = F9
+
+[Diagnostics]
+LogUntranslated = false
+```
+
+将 `LogUntranslated = true` 临时开启后，未匹配到的英文 UI 字符串会记录到 `<游戏目录>\BepInEx\plugins\TBWSimplifiedChinese\untranslated.log`，方便排查漏译。
+
+## 卸载方式
+
+如需恢复未修改的原版英文游戏，从游戏安装目录删除 `winhttp.dll`、`doorstop_config.ini`、`.doorstop_version`、`changelog.txt` 及 `BepInEx` 文件夹即可（若仅卸载本汉化插件，只删除 `BepInEx\plugins\TBWSimplifiedChinese` 目录即可）。

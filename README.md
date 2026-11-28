@@ -1,5 +1,7 @@
 # Tactical Breach Wizards — Simplified Chinese Localization (`战术破门巫师队` 简体中文汉化)
 
+**English** | [简体中文](README.zh-CN.md)
+
 A non-destructive **BepInEx 5** localization mod and full translation toolchain adding **Simplified Chinese (`简体中文`)** support to *Tactical Breach Wizards* (Unity `2019.4.41f1` x64 Mono). Original game binaries, Unity `.assets` files, and save data remain untouched.
 
 ## Previews
@@ -36,6 +38,7 @@ A non-destructive **BepInEx 5** localization mod and full translation toolchain 
 ```text
 tbw-zh-cn/
 ├── README.md
+├── README.zh-CN.md              # Simplified Chinese README
 ├── GLOSSARY.md                  # Canonical terminology & translation guidelines
 ├── .gitignore
 ├── docs/
