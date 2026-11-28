@@ -94,7 +94,7 @@ def main():
 
     # Ensure critical UI/Options strings are always present with clean Chinese
     critical_overrides = {
-        "Continue": "继续游戏",
+        "Continue": "继续",
         "New Game": "新游戏",
         "Jump to Stage": "跳转关卡",
         "Options": "设置",
@@ -104,7 +104,7 @@ def main():
         "Video Settings": "视频设置",
         "Back": "返回",
         "Resume": "继续",
-        "Quit": "退出游戏",
+        "Quit": "退出",
         "End Turn": "结束回合",
         "Done": "完成",
         "Done!": "完成！",
@@ -131,7 +131,7 @@ def main():
         "increased": "提高",
         "advance": "推进",
         "start": "开始",
-        "team": "小队",
+        "team": "团队",
         "keyboard": "键盘",
         "attunements": "调谐",
         "counterheist": "反劫案",
@@ -140,6 +140,10 @@ def main():
         "funny": "好笑",
         "confusing": "费解",
         "thanks": "致谢",
+        "TEAM": "团队",
+        "Team": "团队",
+        "ASSETS": "素材",
+        "Assets": "素材",
     }
     for k, v in critical_overrides.items():
         if k not in strings_out:

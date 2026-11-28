@@ -63,6 +63,13 @@ if (-not $SkipDeploy) {
         Copy-Item -Path $transSrc -Destination $transDst -Recurse -Force
     }
 
+    $fontsSrc = Join-Path $RepoRoot 'fonts'
+    $fontsDst = Join-Path $pluginTarget 'fonts'
+    if (Test-Path $fontsSrc) {
+        if (Test-Path $fontsDst) { Remove-Item -Path $fontsDst -Recurse -Force }
+        Copy-Item -Path $fontsSrc -Destination $fontsDst -Recurse -Force
+    }
+
     Write-Output "Deployed plugin and translations to: $pluginTarget"
     Get-ChildItem $pluginTarget | Select-Object Name, Length, PSIsContainer | Format-Table -AutoSize
 } else {

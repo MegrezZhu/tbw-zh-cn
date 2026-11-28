@@ -36,6 +36,14 @@ namespace TBWSimplifiedChinese
         private static bool _untranslatedDirty;
 
         private static readonly Regex _outerTagRegex = new Regex(@"^((?:<[^<>]+>\s*)+)(.*?)((?:\s*</[^<>]+>)+)$", RegexOptions.Compiled | RegexOptions.Singleline);
+        private static readonly Regex _taggedLabelWithSpaceRegex = new Regex(@"^((?:<[^<>/]+>\s*)+)([^<>\r\n]+?)((?:\s*</[^<>]+>)+\s*<space=[^>]+>.*)$", RegexOptions.Compiled | RegexOptions.Singleline);
+        private static readonly Regex _versionBuildRegex = new Regex(@"^20\d\d-\d\d-\d\d", RegexOptions.Compiled);
+        private static readonly HashSet<string> _skipCaptureTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "white", "black", "red", "green", "blue", "orange", "yellow", "gray", "grey", "cyan", "magenta"
+        };
+
+        private const int MaxLookupDepth = 2;
 
         [ThreadStatic]
         public static bool SuppressHook;
@@ -77,7 +85,6 @@ namespace TBWSimplifiedChinese
                         {
                             _ciMap[kv.Key] = kv.Value;
                         }
-                        // Also index normalized \r\n -> \n variant
                         string norm = kv.Key.Replace("\r\n", "\n");
                         if (norm != kv.Key && !_exactMap.ContainsKey(norm))
                         {
@@ -209,7 +216,6 @@ namespace TBWSimplifiedChinese
             }
             if (!hasLetter) return true;
 
-            // Skip strings that are purely rich-text tags or sprite tags with no real words
             string stripped = Regex.Replace(text, @"<[^<>]+>", "").Trim();
             if (string.IsNullOrEmpty(stripped)) return true;
             bool strippedHasLetter = false;
@@ -233,9 +239,8 @@ namespace TBWSimplifiedChinese
             if (ShouldSkipTranslation(input)) return input;
 
             string result;
-            if (TryLookupSingle(input, out result)) return result;
+            if (TryLookupSingle(input, 0, out result)) return result;
 
-            // Try multiline line-by-line fallback if text has multiple lines
             if (input.IndexOf('\n') >= 0)
             {
                 string[] lines = input.Replace("\r\n", "\n").Split('\n');
@@ -243,7 +248,7 @@ namespace TBWSimplifiedChinese
                 for (int i = 0; i < lines.Length; i++)
                 {
                     string lineOut;
-                    if (!string.IsNullOrEmpty(lines[i]) && TryLookupSingle(lines[i], out lineOut))
+                    if (!string.IsNullOrEmpty(lines[i]) && TryLookupSingle(lines[i], 0, out lineOut))
                     {
                         lines[i] = lineOut;
                         anyChanged = true;
@@ -256,14 +261,93 @@ namespace TBWSimplifiedChinese
             return input;
         }
 
-        private static bool TryLookupSingle(string input, out string output)
+        private static bool ShouldSkipCaptureTranslation(string cap)
+        {
+            if (string.IsNullOrEmpty(cap)) return true;
+            string trimmed = cap.Trim();
+            if (trimmed.Length == 0 || trimmed.StartsWith("#")) return true;
+            if (_skipCaptureTokens.Contains(trimmed)) return true;
+            if (_versionBuildRegex.IsMatch(trimmed)) return true;
+            if (ShouldSkipTranslation(cap)) return true;
+            return false;
+        }
+
+        private static string ApplyPatternWithCaptureTranslation(RegexRule rule, string norm, Match match, int depth)
+        {
+            if (depth >= MaxLookupDepth || match.Groups.Count <= 1)
+            {
+                return rule.compiled.Replace(norm, rule.replacement);
+            }
+
+            string[] groupVals = new string[match.Groups.Count];
+            groupVals[0] = match.Value;
+            for (int g = 1; g < match.Groups.Count; g++)
+            {
+                string raw = match.Groups[g].Value;
+                string translated = raw;
+                if (!ShouldSkipCaptureTranslation(raw))
+                {
+                    string subOut;
+                    if (TryLookupSingle(raw, depth + 1, out subOut) && !string.IsNullOrEmpty(subOut))
+                    {
+                        translated = subOut;
+                    }
+                }
+                groupVals[g] = translated;
+            }
+
+            string template = rule.replacement;
+            StringBuilder sb = new StringBuilder(template.Length + 32);
+            int i = 0;
+            while (i < template.Length)
+            {
+                if (template[i] == '$' && i + 1 < template.Length)
+                {
+                    char next = template[i + 1];
+                    if (next == '$')
+                    {
+                        sb.Append('$');
+                        i += 2;
+                        continue;
+                    }
+                    if (next >= '0' && next <= '9')
+                    {
+                        int j = i + 1;
+                        int idx = 0;
+                        while (j < template.Length && template[j] >= '0' && template[j] <= '9')
+                        {
+                            int candidate = idx * 10 + (template[j] - '0');
+                            if (candidate >= groupVals.Length && j > i + 1) break;
+                            idx = candidate;
+                            j++;
+                        }
+                        if (idx >= 0 && idx < groupVals.Length)
+                        {
+                            sb.Append(groupVals[idx]);
+                            i = j;
+                            continue;
+                        }
+                    }
+                }
+                sb.Append(template[i]);
+                i++;
+            }
+
+            string replaced = sb.ToString();
+            if (match.Index == 0 && match.Length == norm.Length)
+            {
+                return replaced;
+            }
+            return norm.Substring(0, match.Index) + replaced + norm.Substring(match.Index + match.Length);
+        }
+
+        private static bool TryLookupSingle(string input, int depth, out string output)
         {
             if (_exactMap.TryGetValue(input, out output)) return true;
 
             string norm = input.Replace("\r\n", "\n");
             if (norm != input && _exactMap.TryGetValue(norm, out output)) return true;
 
-            // Trimmed whitespace preservation
             int start = 0;
             while (start < norm.Length && char.IsWhiteSpace(norm[start])) start++;
             int end = norm.Length - 1;
@@ -281,26 +365,37 @@ namespace TBWSimplifiedChinese
 
             if (_ciMap.TryGetValue(norm, out output)) return true;
 
-            // Try regex patterns on full string and trimmed string
             for (int i = 0; i < _patterns.Count; i++)
             {
                 RegexRule r = _patterns[i];
-                if (r.compiled.IsMatch(norm))
+                Match m = r.compiled.Match(norm);
+                if (m.Success)
                 {
-                    output = r.compiled.Replace(norm, r.replacement);
+                    output = ApplyPatternWithCaptureTranslation(r, norm, m, depth);
                     if (output != norm) return true;
                 }
             }
 
-            // Outer rich-text tag peeling
             Match tm = _outerTagRegex.Match(norm);
             if (tm.Success)
             {
                 string inner = tm.Groups[2].Value;
                 string innerZh;
-                if (!string.IsNullOrEmpty(inner) && TryLookupSingle(inner, out innerZh))
+                if (!string.IsNullOrEmpty(inner) && depth < MaxLookupDepth && TryLookupSingle(inner, depth + 1, out innerZh))
                 {
                     output = tm.Groups[1].Value + innerZh + tm.Groups[3].Value;
+                    return true;
+                }
+            }
+
+            Match sm = _taggedLabelWithSpaceRegex.Match(norm);
+            if (sm.Success)
+            {
+                string inner = sm.Groups[2].Value;
+                string innerZh;
+                if (!string.IsNullOrEmpty(inner) && depth < MaxLookupDepth && TryLookupSingle(inner, depth + 1, out innerZh))
+                {
+                    output = sm.Groups[1].Value + innerZh + sm.Groups[3].Value;
                     return true;
                 }
             }

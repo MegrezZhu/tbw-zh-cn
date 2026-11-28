@@ -112,6 +112,10 @@
     "replacement": "难度：剧情模式"
   },
   {
+    "pattern": "^(?i)Difficulty:\\s*Easier(?:\\s+Mode)?$",
+    "replacement": "难度：简单模式"
+  },
+  {
     "pattern": "^(?i)Difficulty:\\s*Default$",
     "replacement": "难度：默认"
   },
@@ -196,12 +200,36 @@
     "replacement": "隐藏图片 $1"
   },
   {
+    "pattern": "^Overwrite\\s+Free\\s+Slot\\s+save slot\\?$",
+    "replacement": "要覆盖空存档槽吗？"
+  },
+  {
+    "pattern": "^Delete\\s+Free\\s+Slot\\s+save slot\\?$",
+    "replacement": "要删除空存档槽吗？"
+  },
+  {
+    "pattern": "^Overwrite\\s+Slot\\s+(\\d+)\\s+save slot\\?$",
+    "replacement": "要覆盖存档槽 $1 吗？"
+  },
+  {
+    "pattern": "^Delete\\s+Slot\\s+(\\d+)\\s+save slot\\?$",
+    "replacement": "要删除存档槽 $1 吗？"
+  },
+  {
     "pattern": "^Delete\\s+([^\\r\\n]+?)\\s+save slot\\?$",
     "replacement": "要删除 $1 存档槽吗？"
   },
   {
     "pattern": "^Overwrite\\s+([^\\r\\n]+?)\\s+save slot\\?$",
     "replacement": "要覆盖 $1 存档槽吗？"
+  },
+  {
+    "pattern": "^Free\\s+Slot\\s+save slot\\?$",
+    "replacement": "空存档槽吗？"
+  },
+  {
+    "pattern": "^Slot\\s+(\\d+)\\s+save slot\\?$",
+    "replacement": "存档槽 $1 吗？"
   },
   {
     "pattern": "^([^\\r\\n]+?)\\s+save slot\\?$",
@@ -250,6 +278,18 @@
   {
     "pattern": "^Select Ability / Dialog Choice (\\d+)$",
     "replacement": "选择技能 / 对话选项 $1"
+  },
+  {
+    "pattern": "^(?i)Middle Click$",
+    "replacement": "中键"
+  },
+  {
+    "pattern": "^(?i)Right Click$",
+    "replacement": "右键"
+  },
+  {
+    "pattern": "^(?i)Left Click$",
+    "replacement": "左键"
   },
   {
     "pattern": "^([^\\r\\n]+?) \\(Menu\\)$",
@@ -396,6 +436,22 @@
     "replacement": "消耗 $1$2 行动点$3"
   },
   {
+    "pattern": "^(?i)Costs (<color=[^>]+><s>)(\\d+)\\s*action(?: point)?s?(</s></color>), (<color=[^>]+><s>)(\\d+)\\s*mana(</s></color>)$",
+    "replacement": "消耗 $1$2 行动点$3、$4$5 法力$6"
+  },
+  {
+    "pattern": "^(?i)Costs (<color=[^>]+><s>)(\\d+)\\s*action(?: point)?s?(</s></color>), (\\d+) mana$",
+    "replacement": "消耗 $1$2 行动点$3、$4 法力"
+  },
+  {
+    "pattern": "^(?i)Costs (\\d+) action(?: point)?s?, (<color=[^>]+><s>)(\\d+)\\s*mana(</s></color>)$",
+    "replacement": "消耗 $1 行动点、$2$3 法力$4"
+  },
+  {
+    "pattern": "^(?i)Costs (\\d+) action(?: point)?s?, <color=([^>]+)>gain</color> (<sprite [^>]+>)(\\d+) mana$",
+    "replacement": "消耗 $1 行动点，<color=$2>获得</color> $3$4 法力"
+  },
+  {
     "pattern": "^(?i)Costs\\s+([^\\r\\n]+)$",
     "replacement": "消耗 $1"
   },
@@ -464,8 +520,8 @@
     "replacement": "预见\n<color=#505050>失败</color>"
   },
   {
-    "pattern": "^Foresee\\r?\\n<color=#505050>([^\\r\\n]+?)</color>$",
-    "replacement": "预见\n<color=#505050>$1</color>"
+    "pattern": "^(?i)Foresee\\r?\\n(<color=[^>]+>)([^\\r\\n<]+?)(</color>)?$",
+    "replacement": "预见\n$1$2$3"
   },
   {
     "pattern": "^Ability:\\s*([^\\r\\n]+)$",
@@ -592,8 +648,8 @@
     "replacement": "<color=$1>已肃清第 <color=white>$2</color> / <color=white>$3</color> 区域</color>"
   },
   {
-    "pattern": "^(?i)zone <color=white>(\\d+)</color> of <color=white>(\\d+)</color> clear</color>$",
-    "replacement": "已肃清第 <color=white>$1</color> / <color=white>$2</color> 区域</color>"
+    "pattern": "^(?i)zone <color=white>(\\d+)</color> of <color=white>(\\d+)</color> clear(</color>)?$",
+    "replacement": "已肃清第 <color=white>$1</color> / <color=white>$2</color> 区域$3"
   },
   {
     "pattern": "^DEV:\\s*Overwrite Perks for this Stage\\r?\\n([^\\r\\n]+)$",
@@ -608,7 +664,7 @@
     "replacement": "$1 法力"
   },
   {
-    "pattern": "^(\\d+)\\s+actions?$",
+    "pattern": "^(?i)(\\d+)\\s+actions?$",
     "replacement": "$1 行动点"
   },
   {
@@ -700,63 +756,63 @@
     "replacement": "$1 [继续]"
   },
   {
-    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)(\\d+)\\s+Health</color></b>$",
+    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)\\s*([+-]?\\d+|X(?:\\+\\d+)?)\\s+Health</color></b>$",
     "replacement": "<b><color=#$1>$2$3 生命值</color></b>"
   },
   {
-    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)(\\d+)\\s+Armou?r</color></b>$",
+    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)\\s*([+-]?\\d+|X(?:\\+\\d+)?)\\s+Armou?r</color></b>$",
     "replacement": "<b><color=#$1>$2$3 护甲</color></b>"
   },
   {
-    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)(\\d+)\\s+Shield</color></b>$",
+    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)\\s*([+-]?\\d+|X(?:\\+\\d+)?)\\s+Shield</color></b>$",
     "replacement": "<b><color=#$1>$2$3 护盾</color></b>"
   },
   {
-    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)(\\d+)\\s+Mana</color></b>$",
+    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)\\s*([+-]?\\d+|X(?:\\+\\d+)?)\\s+Mana</color></b>$",
     "replacement": "<b><color=#$1>$2$3 法力</color></b>"
   },
   {
-    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)(\\d+)\\s+Stability</color></b>$",
+    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)\\s*([+-]?\\d+|X(?:\\+\\d+)?)\\s+Stability</color></b>$",
     "replacement": "<b><color=#$1>$2$3 稳固度</color></b>"
   },
   {
-    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)(\\d+)\\s+Knockback</color></b>$",
+    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)\\s*([+-]?\\d+|X(?:\\+\\d+)?)\\s+Knockback</color></b>$",
     "replacement": "<b><color=#$1>$2$3 击退</color></b>"
   },
   {
-    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)(\\d+)\\s+Damage</color></b>$",
+    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)\\s*([+-]?\\d+|X(?:\\+\\d+)?)\\s+Damage</color></b>$",
     "replacement": "<b><color=#$1>$2$3 伤害</color></b>"
   },
   {
-    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)(\\d+)\\s+Brittle</color></b>$",
+    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)\\s*([+-]?\\d+|X(?:\\+\\d+)?)\\s+Brittle</color></b>$",
     "replacement": "<b><color=#$1>$2$3 脆弱</color></b>"
   },
   {
-    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)(\\d+)\\s+Unsteady</color></b>$",
+    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)\\s*([+-]?\\d+|X(?:\\+\\d+)?)\\s+Unsteady</color></b>$",
     "replacement": "<b><color=#$1>$2$3 失衡</color></b>"
   },
   {
-    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)(\\d+)\\s+Sedated</color></b>$",
+    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)\\s*([+-]?\\d+|X(?:\\+\\d+)?)\\s+Sedated</color></b>$",
     "replacement": "<b><color=#$1>$2$3 镇静</color></b>"
   },
   {
-    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)(\\d+)\\s+Rabid</color></b>$",
+    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)\\s*([+-]?\\d+|X(?:\\+\\d+)?)\\s+Rabid</color></b>$",
     "replacement": "<b><color=#$1>$2$3 狂暴</color></b>"
   },
   {
-    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)(\\d+)\\s+Stunned</color></b>$",
+    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)\\s*([+-]?\\d+|X(?:\\+\\d+)?)\\s+Stunned</color></b>$",
     "replacement": "<b><color=#$1>$2$3 眩晕</color></b>"
   },
   {
-    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)(\\d+)\\s+Poisoned</color></b>$",
+    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)\\s*([+-]?\\d+|X(?:\\+\\d+)?)\\s+Poisoned</color></b>$",
     "replacement": "<b><color=#$1>$2$3 中毒</color></b>"
   },
   {
-    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)(\\d+)\\s+Hacked</color></b>$",
+    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)\\s*([+-]?\\d+|X(?:\\+\\d+)?)\\s+Hacked</color></b>$",
     "replacement": "<b><color=#$1>$2$3 被黑入</color></b>"
   },
   {
-    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)(\\d+)\\s+Actions?</color></b>$",
+    "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)\\s*([+-]?\\d+|X(?:\\+\\d+)?)\\s+Action(?:\\s*Point)?s?</color></b>$",
     "replacement": "<b><color=#$1>$2$3 行动点</color></b>"
   },
   {
@@ -796,7 +852,7 @@
     "replacement": "最高单次伤害：$1"
   },
   {
-    "pattern": "^You've destroyed (\\d+)\\s+weapon caches?$",
+    "pattern": "^You've destroyed (\\d+(?:\\s*/\\s*\\d+)?)\\s+weapon caches?$",
     "replacement": "你已摧毁 $1 座武器库"
   },
   {
@@ -808,7 +864,7 @@
     "replacement": "已摧毁 $1"
   },
   {
-    "pattern": "^You've survived (\\d+)\\s+turns?$",
+    "pattern": "^You've survived (\\d+(?:\\s*/\\s*\\d+)?)\\s+turns?$",
     "replacement": "你已存活 $1 回合"
   },
   {
@@ -872,11 +928,11 @@
     "replacement": "让小队在一回合内使用 $1 种不同的技能"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Rion:</color>\\s*Take out (\\d+) enem(?:y|ies) with one Brittle Bloom explosion$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Rion:</color>\\s*Take out (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) with one Brittle Bloom explosion$",
     "replacement": "<color=$1>莱昂：</color>用一次脆弱之花爆炸消灭 $2 名敌人"
   },
   {
-    "pattern": "^Take out (\\d+) enem(?:y|ies) with one Brittle Bloom explosion$",
+    "pattern": "^Take out (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) with one Brittle Bloom explosion$",
     "replacement": "用一次脆弱之花爆炸消灭 $1 名敌人"
   },
   {
@@ -912,7 +968,7 @@
     "replacement": "在第 $1 回合结束前解决所有敌人"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Banks:</color>\\s*Use Death's Door to eliminate (\\d+)\\s+enem(?:y|ies)$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Banks:</color>\\s*Use Death's Door to eliminate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?)$",
     "replacement": "<color=$1>班克斯：</color>使用死神之门消灭 $2 名敌人"
   },
   {
@@ -920,7 +976,7 @@
     "replacement": "<color=$1>班克斯：</color>使用死神之门消灭 $2"
   },
   {
-    "pattern": "^Use Death's Door to eliminate (\\d+)\\s+enem(?:y|ies)$",
+    "pattern": "^Use Death's Door to eliminate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?)$",
     "replacement": "使用死神之门消灭 $1 名敌人"
   },
   {
@@ -944,23 +1000,23 @@
     "replacement": "使用死神地板将班克斯传送至少 $1"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Zan:</color>\\s*Defenestrate (\\d+)\\s+enem(?:y|ies) by the end of [Tt]urn (\\d+)$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Zan:</color>\\s*Defenestrate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) by the end of [Tt]urn (\\d+)$",
     "replacement": "<color=$1>赞恩：</color>在第 $3 回合结束前将 $2 名敌人推下窗户"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Jen:</color>\\s*Defenestrate (\\d+)\\s+enem(?:y|ies) by the end of [Tt]urn (\\d+)$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Jen:</color>\\s*Defenestrate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) by the end of [Tt]urn (\\d+)$",
     "replacement": "<color=$1>珍：</color>在第 $3 回合结束前将 $2 名敌人推下窗户"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Banks:</color>\\s*Defenestrate (\\d+)\\s+enem(?:y|ies) by the end of [Tt]urn (\\d+)$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Banks:</color>\\s*Defenestrate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) by the end of [Tt]urn (\\d+)$",
     "replacement": "<color=$1>班克斯：</color>在第 $3 回合结束前将 $2 名敌人推下窗户"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Dall:</color>\\s*Defenestrate (\\d+)\\s+enem(?:y|ies) by the end of [Tt]urn (\\d+)$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Dall:</color>\\s*Defenestrate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) by the end of [Tt]urn (\\d+)$",
     "replacement": "<color=$1>达尔：</color>在第 $3 回合结束前将 $2 名敌人推下窗户"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Rion:</color>\\s*Defenestrate (\\d+)\\s+enem(?:y|ies) by the end of [Tt]urn (\\d+)$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Rion:</color>\\s*Defenestrate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) by the end of [Tt]urn (\\d+)$",
     "replacement": "<color=$1>莱昂：</color>在第 $3 回合结束前将 $2 名敌人推下窗户"
   },
   {
@@ -984,7 +1040,7 @@
     "replacement": "<color=$1>莱昂：</color>在第 $3 回合结束前将 $2 推下窗户"
   },
   {
-    "pattern": "^Defenestrate (\\d+)\\s+enem(?:y|ies) by the end of [Tt]urn (\\d+)$",
+    "pattern": "^Defenestrate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) by the end of [Tt]urn (\\d+)$",
     "replacement": "在第 $2 回合结束前将 $1 名敌人推下窗户"
   },
   {
@@ -992,23 +1048,23 @@
     "replacement": "在第 $2 回合结束前将 $1 推下窗户"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Zan:</color>\\s*Defenestrate (\\d+)\\s+enem(?:y|ies) in one turn$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Zan:</color>\\s*Defenestrate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) in one turn$",
     "replacement": "<color=$1>赞恩：</color>在一回合内将 $2 名敌人推下窗户"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Jen:</color>\\s*Defenestrate (\\d+)\\s+enem(?:y|ies) in one turn$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Jen:</color>\\s*Defenestrate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) in one turn$",
     "replacement": "<color=$1>珍：</color>在一回合内将 $2 名敌人推下窗户"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Banks:</color>\\s*Defenestrate (\\d+)\\s+enem(?:y|ies) in one turn$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Banks:</color>\\s*Defenestrate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) in one turn$",
     "replacement": "<color=$1>班克斯：</color>在一回合内将 $2 名敌人推下窗户"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Dall:</color>\\s*Defenestrate (\\d+)\\s+enem(?:y|ies) in one turn$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Dall:</color>\\s*Defenestrate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) in one turn$",
     "replacement": "<color=$1>达尔：</color>在一回合内将 $2 名敌人推下窗户"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Rion:</color>\\s*Defenestrate (\\d+)\\s+enem(?:y|ies) in one turn$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Rion:</color>\\s*Defenestrate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) in one turn$",
     "replacement": "<color=$1>莱昂：</color>在一回合内将 $2 名敌人推下窗户"
   },
   {
@@ -1032,7 +1088,7 @@
     "replacement": "<color=$1>莱昂：</color>在一回合内将 $2 推下窗户"
   },
   {
-    "pattern": "^Defenestrate (\\d+)\\s+enem(?:y|ies) in one turn$",
+    "pattern": "^Defenestrate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) in one turn$",
     "replacement": "在一回合内将 $1 名敌人推下窗户"
   },
   {
@@ -1040,7 +1096,7 @@
     "replacement": "在一回合内将 $1 推下窗户"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Jen:</color>\\s*Defenestrate (\\d+)\\s+enem(?:y|ies) with Gale Grenade$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Jen:</color>\\s*Defenestrate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) with Gale Grenade$",
     "replacement": "<color=$1>珍：</color>用狂风手雷将 $2 名敌人推下窗户"
   },
   {
@@ -1048,7 +1104,7 @@
     "replacement": "<color=$1>珍：</color>用狂风手雷将 $2 推下窗户"
   },
   {
-    "pattern": "^Defenestrate (\\d+)\\s+enem(?:y|ies) with Gale Grenade$",
+    "pattern": "^Defenestrate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) with Gale Grenade$",
     "replacement": "用狂风手雷将 $1 名敌人推下窗户"
   },
   {
@@ -1056,7 +1112,7 @@
     "replacement": "用狂风手雷将 $1 推下窗户"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Jen:</color>\\s*Defenestrate (\\d+)\\s+enem(?:y|ies) with Pull$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Jen:</color>\\s*Defenestrate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) with Pull$",
     "replacement": "<color=$1>珍：</color>用拉拽将 $2 名敌人推下窗户"
   },
   {
@@ -1064,7 +1120,7 @@
     "replacement": "<color=$1>珍：</color>用拉拽将 $2 推下窗户"
   },
   {
-    "pattern": "^Defenestrate (\\d+)\\s+enem(?:y|ies) with Pull$",
+    "pattern": "^Defenestrate (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) with Pull$",
     "replacement": "用拉拽将 $1 名敌人推下窗户"
   },
   {
@@ -1236,11 +1292,11 @@
     "replacement": "在第 $1 回合结束前完成关卡"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Banks:</color>\\s*Hit (\\d+) enem(?:y|ies) with a single Spectral Skull$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Banks:</color>\\s*Hit (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) with a single Spectral Skull$",
     "replacement": "<color=$1>班克斯：</color>用一颗幽灵颅骨命中 $2 名敌人"
   },
   {
-    "pattern": "^Hit (\\d+) enem(?:y|ies) with a single Spectral Skull$",
+    "pattern": "^Hit (\\d+)\\s+(?:enem(?:y|ies)|hostiles?) with a single Spectral Skull$",
     "replacement": "用一颗幽灵颅骨命中 $1 名敌人"
   },
   {
@@ -1252,7 +1308,7 @@
     "replacement": "为单次攻击附加 $1 点脆弱额外伤害"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Dall:</color>\\s*Have enemies collide with your riot block (\\d+)\\s+times?$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Dall:</color>\\s*Have enemies collide with your riot block (\\d+(?:\\s*/\\s*\\d+)?)\\s+times?$",
     "replacement": "<color=$1>达尔：</color>让敌人撞击你的防暴盾块 $2 次"
   },
   {
@@ -1260,7 +1316,7 @@
     "replacement": "<color=$1>达尔：</color>让敌人撞击你的防暴盾块 $2"
   },
   {
-    "pattern": "^Have enemies collide with your riot block (\\d+)\\s+times?$",
+    "pattern": "^Have enemies collide with your riot block (\\d+(?:\\s*/\\s*\\d+)?)\\s+times?$",
     "replacement": "让敌人撞击你的防暴盾块 $1 次"
   },
   {
@@ -1292,7 +1348,7 @@
     "replacement": "在第 $1 回合结束前协助莫斯安放炸弹"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Zan:</color>\\s*Hit an enemy reinforcement with predictive shot before they act,\\s*(\\d+)\\s+times?$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Zan:</color>\\s*Hit an enemy reinforcement with predictive shot before they act,\\s*(\\d+(?:\\s*/\\s*\\d+)?)\\s+times?$",
     "replacement": "<color=$1>赞恩：</color>在敌方增援行动前用预判射击命中他们 $2 次"
   },
   {
@@ -1300,7 +1356,7 @@
     "replacement": "<color=$1>赞恩：</color>在敌方增援行动前用预判射击命中他们 $2"
   },
   {
-    "pattern": "^Hit an enemy reinforcement with predictive shot before they act,\\s*(\\d+)\\s+times?$",
+    "pattern": "^Hit an enemy reinforcement with predictive shot before they act,\\s*(\\d+(?:\\s*/\\s*\\d+)?)\\s+times?$",
     "replacement": "在敌方增援行动前用预判射击命中他们 $1 次"
   },
   {
@@ -1350,6 +1406,10 @@
   {
     "pattern": "^Complete level with Rion$",
     "replacement": "携带莱昂完成关卡"
+  },
+  {
+    "pattern": "^Complete level with Liv$",
+    "replacement": "携带丽芙完成关卡"
   },
   {
     "pattern": "^Complete level with ([^\\r\\n]+)$",
@@ -1436,6 +1496,10 @@
     "replacement": "保住 $1 名盟友存活"
   },
   {
+    "pattern": "^Keep (\\d+)\\s+team members?\\s+alive$",
+    "replacement": "保住 $1 名队员存活"
+  },
+  {
     "pattern": "^Keep (\\d+)\\s+([^\\r\\n]+?)\\s+alive$",
     "replacement": "保住 $1 名 $2 存活"
   },
@@ -1512,7 +1576,7 @@
     "replacement": "再存活 $1 回合"
   },
   {
-    "pattern": "^<color=(#[0-9A-Fa-f]+)>Dall:</color>\\s*Let Dall take damage (\\d+)\\s+times?$",
+    "pattern": "^<color=(#[0-9A-Fa-f]+)>Dall:</color>\\s*Let Dall take damage (\\d+(?:\\s*/\\s*\\d+)?)\\s+times?$",
     "replacement": "<color=$1>达尔：</color>让达尔承受伤害 $2 次"
   },
   {
@@ -1520,7 +1584,7 @@
     "replacement": "<color=$1>达尔：</color>让达尔承受伤害 $2"
   },
   {
-    "pattern": "^Let Dall take damage (\\d+)\\s+times?$",
+    "pattern": "^Let Dall take damage (\\d+(?:\\s*/\\s*\\d+)?)\\s+times?$",
     "replacement": "让达尔承受伤害 $1 次"
   },
   {
@@ -1592,7 +1656,7 @@
     "replacement": "$1 扇待封锁的门"
   },
   {
-    "pattern": "^(\\d+)\\s+enem(?:y|ies)$",
+    "pattern": "^(\\d+)\\s+(?:enem(?:y|ies)|hostiles?)$",
     "replacement": "$1 名敌人"
   },
   {
@@ -1610,6 +1674,22 @@
   {
     "pattern": "^(\\d+)\\s+Conflicts? in Placed Objects$",
     "replacement": "已放置物体中有 $1 处冲突"
+  },
+  {
+    "pattern": "^(\\d+(?:\\s*/\\s*\\d+)?)\\s+times?$",
+    "replacement": "$1 次"
+  },
+  {
+    "pattern": "^(\\d+(?:\\s*/\\s*\\d+)?)\\s+damage$",
+    "replacement": "$1 点伤害"
+  },
+  {
+    "pattern": "^(\\d+(?:\\s*/\\s*\\d+)?)\\s+turns?$",
+    "replacement": "$1 回合"
+  },
+  {
+    "pattern": "^(\\d+(?:\\s*/\\s*\\d+)?)\\s+(?:tiles?|squares?)$",
+    "replacement": "$1 格"
   },
   {
     "pattern": "^Delete '([^\\r\\n]+?)' \\(([^\\r\\n]+?)\\)\\?$",
@@ -1650,5 +1730,45 @@
   {
     "pattern": "^Generated Level (\\d+)$",
     "replacement": "已生成关卡 $1"
+  },
+  {
+    "pattern": "^(?i)Event Log(\\s*<color=[^>]+>\\d+</color>)$",
+    "replacement": "事件日志$1"
+  },
+  {
+    "pattern": "^(?i)Hide Log(\\s*<color=[^>]+>\\d+</color>)$",
+    "replacement": "隐藏日志$1"
+  },
+  {
+    "pattern": "^(?i)(\\d+)\\s+turns?$",
+    "replacement": "$1 回合"
+  },
+  {
+    "pattern": "^(?i)(\\d+)\\s+Perk Points?\\s+to spend$",
+    "replacement": "$1 个可用专长点"
+  },
+  {
+    "pattern": "^(?i)(\\d+)\\s+Perk Points?$",
+    "replacement": "$1 专长点"
+  },
+  {
+    "pattern": "^(?i)\\+(\\d+)\\s+Confidence Goals?$",
+    "replacement": "+$1 信心目标"
+  },
+  {
+    "pattern": "^(?i)(\\d+)\\s*(<color=[^>]+>)CONNECTIONS?\\s+TO\\s+MAKE(</color>)$",
+    "replacement": "$1 $2条待建立联系$3"
+  },
+  {
+    "pattern": "^(?i)(\\d+)\\s*(<color=[^>]+>)items?(</color>)$",
+    "replacement": "$1 $2件物品$3"
+  },
+  {
+    "pattern": "^(?i)(\\d+)\\s+clones?$",
+    "replacement": "$1 个替身"
+  },
+  {
+    "pattern": "^(?i)(\\d+)\\s+team members?$",
+    "replacement": "$1 名队员"
   }
 ]

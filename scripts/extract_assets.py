@@ -307,6 +307,8 @@ def is_translatable_ui_or_data_string(s, source_kind="asset"):
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
+    for sub in ("ink_raw", "ink_chunks", "ui_chunks"):
+        os.makedirs(os.path.join(OUT_DIR, sub), exist_ok=True)
     scripts_by_file = {}
     parsed_meta = {}
     file_bytes_cache = {}

@@ -2,13 +2,32 @@
 
 A non-destructive **BepInEx 5** localization mod and full translation toolchain adding **Simplified Chinese (`简体中文`)** support to *Tactical Breach Wizards* (Unity `2019.4.41f1` x64 Mono). Original game binaries, Unity `.assets` files, and save data remain untouched.
 
+## Previews
+
+- **Main Menu (`BoldUI` + `TacticalSans` CRT terminal):**  
+  ![Main Menu Preview](screenshots/main_menu.png)
+- **Dialogue — Typewriter Font (`对话字体：打字机` / *Xiangcui Dazijiti W35*):**  
+  ![Typewriter Dialogue Preview](screenshots/dialogue_typewriter.png)
+- **Dialogue — Plain Font (`对话字体：普通` / *Sarasa UI SC SemiBold*):**  
+  ![Plain Dialogue Preview](screenshots/dialogue_plain.png)
+- **Tactical Combat HUD (`HeavyDisplay` intro title, abilities, action points, event log):**  
+  ![Combat HUD Preview](screenshots/combat_hud.png)
+- **Gameplay Options (live `语言：简体中文` & `对话字体` toggles):**  
+  ![Gameplay Options Preview](screenshots/gameplay_options.png)
+
 ## Features
 
 - **Complete Coverage:**
   - **149 Ink dialogue scripts** (`3,171` dialogue and choice segments) in `translations/ink/`
-  - **2,727 static UI/gameplay/ability/perk/status/tutorial/level entries** (`2,742` runtime keys with newline normalization) in `translations/strings.json`
-  - **413 ordered `.NET` regex rules** for formatted/concatenated runtime HUD, options, and objective text in `translations/patterns.json`
-- **Dynamic Chinese Font Rendering:** Automatically loads Windows `Deng.ttf` (with fallback to `DengXian` / `Microsoft YaHei` / `SimHei`) into a dynamic multi-atlas `TMP_FontAsset` (`SDFAA`) and registers it as a fallback across `TMP_Settings` and every loaded `TMP_FontAsset`, plus legacy `UnityEngine.UI.Text` support.
+  - **2,732 static UI/gameplay/ability/perk/status/tutorial/level entries** (`2,747` runtime keys with newline normalization) in `translations/strings.json`
+  - **443 ordered `.NET` regex rules** (with depth-limited recursive capture-group translation) for formatted/concatenated runtime HUD, options, and objective text in `translations/patterns.json`
+- **Role-Matched Bundled Chinese Typography (`fonts/`):**
+  - Bundles 4 SIL OFL 1.1 Simplified Chinese typefaces matched to the game's original font roles into `54pt` `SDFAA` dynamic multi-atlas `TMP_FontAsset`s (with Windows OS fallbacks and `fonts/LICENSE.txt`):
+    - **Bold UI (`theboldfont*`):** `tbw_ui_bold.otf` — *Glow Sans SC Condensed ExtraBold*
+    - **Heavy Display (`Archivo-Black*`):** `tbw_display_heavy.otf` — *Glow Sans SC Condensed Heavy*
+    - **Typewriter / Dossier (`atwriter*`, `Sitka*`):** `tbw_typewriter.ttf` — *Xiangcui Dazijiti W35 (香萃打字机体 W35)* (`1.04x` scale)
+    - **Tactical Sans & Plain Dialog (`Bahnschrift*`, `OpenSansRegular`, `LiberationSans`, global fallback):** `tbw_tactical_sans.ttf` — *Sarasa UI SC SemiBold*
+  - Mirrors host material effects (`UNDERLAY_ON`, `OUTLINE_ON` / `_OutlineWidth`, and `GLOW_ON`) on styled fallback variants and supports live **`对话字体：打字机` ↔ `普通`** switching, plus legacy `UnityEngine.UI.Text` fallback.
 - **CJK-Aware Typewriter Animation:** Tokenizes Simplified Chinese character-by-character/2-char cadence inside `SpeechBubble` and `WordByWordText` without inserting spurious ASCII spaces between Chinese characters.
 - **In-Game Language Switcher & Hotkey:** Adds a native `语言：简体中文` / `Language: English` toggle inside **设置 → 游戏设置** (`GameplayOptionsPanel`) and supports pressing `F9` at any time for instant live EN ↔ ZH switching.
 
@@ -22,6 +41,18 @@ tbw-zh-cn/
 ├── docs/
 │   ├── ARCHITECTURE.md          # Plugin hooks, font fallback, and Ink/UI design
 │   └── CONTRIBUTING.md          # Editing translations & updating after game patches
+├── fonts/                       # Bundled SIL OFL 1.1 Simplified Chinese fonts
+│   ├── LICENSE.txt              # Font credits and SIL OFL 1.1 license text
+│   ├── tbw_ui_bold.otf          # Glow Sans SC Condensed ExtraBold
+│   ├── tbw_display_heavy.otf    # Glow Sans SC Condensed Heavy
+│   ├── tbw_typewriter.ttf       # Xiangcui Dazijiti W35
+│   └── tbw_tactical_sans.ttf    # Sarasa UI SC SemiBold
+├── screenshots/                 # Project preview screenshots (1920x804 PNG)
+│   ├── main_menu.png
+│   ├── dialogue_typewriter.png
+│   ├── dialogue_plain.png
+│   ├── combat_hud.png
+│   └── gameplay_options.png
 ├── src/                         # C# 5.0 BepInEx/Harmony plugin source
 │   ├── Plugin.cs
 │   ├── FontPatch.cs
