@@ -108,6 +108,50 @@
     "replacement": "帧率上限：$1"
   },
   {
+    "pattern": "^(?i)Send Analytics Data:\\s*Enabled$",
+    "replacement": "发送分析数据：已开启"
+  },
+  {
+    "pattern": "^(?i)Send Analytics Data:\\s*Disabled$",
+    "replacement": "发送分析数据：已关闭"
+  },
+  {
+    "pattern": "^(?i)Send Analytics Data:\\s*([^\\r\\n]+)$",
+    "replacement": "发送分析数据：$1"
+  },
+  {
+    "pattern": "^(?i)Last Saved\\s+([^\\r\\n]+)$",
+    "replacement": "上次保存：$1"
+  },
+  {
+    "pattern": "^<color=#01DFFF>Cast now</color>([^\\r\\n]*)\\r?\\n<color=([^>]+)>(\\d+)\\s+of\\s+(\\d+)\\s+targets?</color>$",
+    "replacement": "<color=#01DFFF>立即施法</color>$1\n<color=$2>已选 $3/$4 个目标</color>"
+  },
+  {
+    "pattern": "^<color=#01DFFF>Cast now</color>(\\s+<sprite(?:\\s+[^<>]*|=[^<>]*)?>\\s*\\d+)$",
+    "replacement": "<color=#01DFFF>立即施法</color>$1"
+  },
+  {
+    "pattern": "^<color=([^>]+)>(\\d+)\\s+of\\s+(\\d+)\\s+targets?</color>$",
+    "replacement": "<color=$1>已选 $2/$3 个目标</color>"
+  },
+  {
+    "pattern": "^(\\d+)\\s+of\\s+(\\d+)\\s+targets?$",
+    "replacement": "已选 $1/$2 个目标"
+  },
+  {
+    "pattern": "^(\\d+)\\s+currently alive$",
+    "replacement": "当前存活 $1 名"
+  },
+  {
+    "pattern": "^(\\d+)\\s+alive$",
+    "replacement": "存活 $1 名"
+  },
+  {
+    "pattern": "^(?i)(\\d+)\\s+Perk Refunds?\\s+available$",
+    "replacement": "$1 次专长退还可用"
+  },
+  {
     "pattern": "^(?i)Difficulty:\\s*Story(?:\\s+Mode)?$",
     "replacement": "难度：剧情模式"
   },
