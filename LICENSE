@@ -1,0 +1,74 @@
+Tactical Breach Wizards — Simplified Chinese Localization (tbw-zh-cn)
+=======================================================================
+
+This repository contains code, original localization work, bundled third-party
+open-source fonts, and references to third-party game data. Different parts of
+this repository are governed by different licenses as specified below.
+
+-------------------------------------------------------------------------------
+1. Code & Tooling (MIT License)
+-------------------------------------------------------------------------------
+Applies to:
+  - src/
+  - scripts/
+
+Copyright (c) 2026 Chu Zhu
+
+Licensed under the MIT License. See LICENSES/MIT.txt for the full license text.
+
+-------------------------------------------------------------------------------
+2. Translations, Glossary & Documentation (CC BY-NC-SA 4.0)
+-------------------------------------------------------------------------------
+Applies to:
+  - translations/
+  - translated/
+  - GLOSSARY.md
+  - docs/
+  - README.md
+  - README.zh-CN.md
+
+Original Simplified Chinese translation text, terminology glossaries, regex
+rules, and documentation created by the project authors and contributors are
+licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+International License (CC BY-NC-SA 4.0). See LICENSES/CC-BY-NC-SA-4.0.txt for
+the full legal code.
+
+Important scope limitation:
+This CC BY-NC-SA 4.0 license applies ONLY to the original Simplified Chinese
+translations and original documentation authored for this project. It does NOT
+grant any rights to any underlying copyrighted game text, compiled Ink dialogue
+graphs, identifiers, or assets belonging to Suspicious Developments.
+
+-------------------------------------------------------------------------------
+3. Bundled Fonts (SIL Open Font License 1.1)
+-------------------------------------------------------------------------------
+Applies to:
+  - fonts/
+
+The four Simplified Chinese fonts bundled in fonts/ are redistributed
+unmodified under the SIL Open Font License, Version 1.1 (OFL-1.1). They are
+governed exclusively by SIL OFL 1.1 and are NOT relicensed under the MIT License
+or CC BY-NC-SA 4.0. See fonts/LICENSE.txt for upstream attribution, Reserved
+Font Name notices, and the full OFL-1.1 text.
+
+-------------------------------------------------------------------------------
+4. Third-Party Game Intellectual Property & Disclaimer
+-------------------------------------------------------------------------------
+"Tactical Breach Wizards" and all original game code, English text, Ink
+dialogue scripts and structures (referenced in translations/ink/), English
+lookup keys (in translations/strings.json and translated/ui_chunks/), artwork,
+trademarks, and in-game screenshots (screenshots/) are the exclusive property
+of Suspicious Developments (All Rights Reserved).
+
+This repository is an unofficial, non-commercial fan localization mod and
+requires a legitimate copy of Tactical Breach Wizards. It is not affiliated
+with, endorsed by, or supported by Suspicious Developments. If you are a rights
+holder and have concerns about any content in this repository, please contact
+the maintainer and it will be addressed promptly.
+
+-------------------------------------------------------------------------------
+5. External Runtime Dependencies (Not Bundled)
+-------------------------------------------------------------------------------
+This repository does not bundle BepInEx 5 (licensed under LGPL-2.1) or
+Harmony (licensed under MIT), nor does it redistribute any game DLLs. Users
+obtain BepInEx separately according to its own license terms.

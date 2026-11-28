@@ -40,3 +40,10 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build_plugin.ps1
    powershell -ExecutionPolicy Bypass -File .\scripts\build_plugin.ps1
    ```
 5. **Check missed runtime strings:** Temporarily set `LogUntranslated = true` in `<GameDir>\BepInEx\config\com.tbw.simplifiedchinese.cfg`, launch the game through the new menus/levels, and inspect `<GameDir>\BepInEx\plugins\TBWSimplifiedChinese\untranslated.log`.
+
+## Licensing of Contributions
+
+By submitting a pull request or contribution to this repository, you agree to license your changes under the applicable license for the files you modify (see the root [`LICENSE`](../LICENSE)):
+
+- **Code & Tooling (`src/`, `scripts/`):** [MIT License](../LICENSES/MIT.txt)
+- **Translations, Glossary & Documentation (`translations/`, `translated/`, `GLOSSARY.md`, `docs/`):** [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)](../LICENSES/CC-BY-NC-SA-4.0.txt)

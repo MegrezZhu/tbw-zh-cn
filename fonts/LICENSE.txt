@@ -8,6 +8,7 @@ License, Version 1.1 (OFL-1.1).
    Version: 0.93
    Source: https://github.com/welai/glow-sans
    Copyright (c) 2021 Project Welai
+   Copyright (c) 2020, Celestial Phineas
    License: SIL Open Font License 1.1
    Role: Tactical Bold UI (buttons, menus, ability bars, tabs, turn banners)
 
@@ -15,6 +16,7 @@ License, Version 1.1 (OFL-1.1).
    Version: 0.93
    Source: https://github.com/welai/glow-sans
    Copyright (c) 2021 Project Welai
+   Copyright (c) 2020, Celestial Phineas
    License: SIL Open Font License 1.1
    Role: Heavy Impact Display (chapter, location, zone-clear, and mission title cards)
 
@@ -28,9 +30,9 @@ License, Version 1.1 (OFL-1.1).
 4. tbw_tactical_sans.ttf — Sarasa UI SC SemiBold (更纱黑体 UI SC SemiBold)
    Version: 1.0.44
    Source: https://github.com/be5invis/Sarasa-Gothic
-   Copyright (c) 2015-2025, Renzhi Li (aka. Belleve Invis)
-   Portions Copyright (c) 2016 The Inter Project Authors
-   Portions Copyright (c) 2014-2021 Adobe Systems Incorporated
+   Copyright (c) 2015-2025, Renzhi Li (aka. Belleve Invis, belleve@typeof.net).
+   Portions Copyright (c) 2016 The Inter Project Authors.
+   Portions Copyright (c) 2014-2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'.
    Portions Copyright (c) 2012 Google Inc.
    License: SIL Open Font License 1.1
    Role: Clean Tactical Sans (CRT terminal, popups, changelogs, Plain dialog mode, universal fallback)

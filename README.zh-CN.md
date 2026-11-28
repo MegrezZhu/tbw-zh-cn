@@ -39,6 +39,10 @@
 
 ```text
 tbw-zh-cn/
+├── LICENSE                      # 多协议适用范围与免责声明
+├── LICENSES/
+│   ├── MIT.txt                  # MIT 协议（插件源码与脚本工具）
+│   └── CC-BY-NC-SA-4.0.txt      # CC BY-NC-SA 4.0（汉化文本与文档）
 ├── README.md
 ├── README.zh-CN.md              # 简体中文说明文档
 ├── GLOSSARY.md                  # 统一译名表与翻译风格规范
@@ -129,3 +133,17 @@ LogUntranslated = false
 ## 卸载方式
 
 如需恢复未修改的原版英文游戏，从游戏安装目录删除 `winhttp.dll`、`doorstop_config.ini`、`.doorstop_version`、`changelog.txt` 及 `BepInEx` 文件夹即可（若仅卸载本汉化插件，只删除 `BepInEx\plugins\TBWSimplifiedChinese` 目录即可）。
+
+## 开源协议与免责声明
+
+本仓库采用多协议分块授权（完整适用范围见根目录 [`LICENSE`](LICENSE)）：
+
+| 内容类别 | 对应路径 | 适用协议 |
+| :--- | :--- | :--- |
+| **插件源码与工具脚本** | `src/`、`scripts/` | [MIT License](LICENSES/MIT.txt) |
+| **原创汉化文本、译名表与文档** | `translations/`、`translated/`、`GLOSSARY.md`、`docs/`、`README*.md` | [CC BY-NC-SA 4.0](LICENSES/CC-BY-NC-SA-4.0.txt) |
+| **内置中文字体文件** | `fonts/` | [SIL OFL 1.1](fonts/LICENSE.txt) |
+| **原版游戏版权与素材** | 原版英文键/文本、Ink 脚本结构、`screenshots/` | All Rights Reserved (Suspicious Developments) |
+
+- **未打包的外部运行依赖：** 本仓库不包含 BepInEx 5（LGPL-2.1）或 Harmony（MIT）二进制文件，请由用户按各自协议自行获取安装。
+- **免责声明：** 本项目为《战术破门巫师队》（*Tactical Breach Wizards*）的非官方、非商业性质民间汉化模组，使用前需拥有正版游戏。《战术破门巫师队》及其所有原版文本、对话脚本、美术资源、商标与游戏截图的版权均归 **Suspicious Developments** 所有。本项目与原开发商无任何官方关联或背书；如权利方有任何异议或要求，维护者将第一时间配合处理。

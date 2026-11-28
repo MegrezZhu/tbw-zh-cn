@@ -39,6 +39,10 @@ A non-destructive **BepInEx 5** localization mod and full translation toolchain 
 
 ```text
 tbw-zh-cn/
+├── LICENSE                      # Multi-license scope & IP disclaimer
+├── LICENSES/
+│   ├── MIT.txt                  # MIT License (plugin source & scripts)
+│   └── CC-BY-NC-SA-4.0.txt      # CC BY-NC-SA 4.0 (translations & documentation)
 ├── README.md
 ├── README.zh-CN.md              # Simplified Chinese README
 ├── GLOSSARY.md                  # Canonical terminology & translation guidelines
@@ -129,3 +133,17 @@ Set `LogUntranslated = true` temporarily to record any unseen English UI strings
 ## Uninstalling
 
 To revert the game to unmodified English, remove `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version`, `changelog.txt`, and the `BepInEx` folder from the game installation directory (or delete `BepInEx\plugins\TBWSimplifiedChinese` to disable only this plugin).
+
+## License & Disclaimer
+
+This repository uses a multi-license structure (see [`LICENSE`](LICENSE) for full scope details):
+
+| Component | Paths | License |
+| :--- | :--- | :--- |
+| **Plugin Code & Tooling** | `src/`, `scripts/` | [MIT License](LICENSES/MIT.txt) |
+| **Translations, Glossary & Docs** | `translations/`, `translated/`, `GLOSSARY.md`, `docs/`, `README*.md` | [CC BY-NC-SA 4.0](LICENSES/CC-BY-NC-SA-4.0.txt) |
+| **Bundled Chinese Fonts** | `fonts/` | [SIL OFL 1.1](fonts/LICENSE.txt) |
+| **Original Game IP & Assets** | Game strings/keys, Ink structures, `screenshots/` | All Rights Reserved (Suspicious Developments) |
+
+- **External Runtime Dependencies:** BepInEx 5 (LGPL-2.1) and Harmony (MIT) are not bundled in this repository; users obtain them separately under their respective licenses.
+- **Disclaimer:** This is an unofficial, non-commercial fan localization for *Tactical Breach Wizards* and requires a legitimate copy of the game. *Tactical Breach Wizards* and all original game text, dialogue scripts, artwork, trademarks, and screenshots belong to **Suspicious Developments**. This project is not affiliated with or endorsed by Suspicious Developments, and any rights-holder requests will be promptly honored.
