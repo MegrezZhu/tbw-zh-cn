@@ -32,7 +32,7 @@ A non-destructive **BepInEx 5** localization mod and full translation toolchain 
     - **Typewriter / Dossier (`atwriter*`, `Sitka*`):** `tbw_typewriter.ttf` — *LXGW Marker Gothic Regular (霞鹜漫黑 Regular)* (`v1.012`, `1.02x` scale)
     - **Tactical Sans & Plain Dialog (`Bahnschrift*`, `OpenSansRegular`, `LiberationSans`, global fallback):** `tbw_tactical_sans.ttf` — *Sarasa UI SC SemiBold* (`v1.0.44`)
   - Tunes dynamic atlas filtering (`FilterMode.Bilinear`, `anisoLevel = 4`) and per-role fallback material presets (`_FaceDilate`, `_WeightBold`, `_Sharpness`, `UNDERLAY_ON`, `OUTLINE_ON`, `GLOW_ON`) via `TMP_MaterialManager.GetFallbackMaterial` hooks, supports live **`对话字体：打字机` ↔ `普通`** switching, and provides legacy `UnityEngine.UI.Text` fallback.
-- **CJK-Aware Typewriter Animation:** Tokenizes Simplified Chinese character-by-character/2-char cadence inside `SpeechBubble` and `WordByWordText` without inserting spurious ASCII spaces between Chinese characters.
+- **CJK-Aware Typewriter Animation:** Tokenizes Simplified Chinese character-by-character (1 char per tick) inside `SpeechBubble` and `WordByWordText` with English-matched timing (`0.56x` per-character delay), Chinese punctuation pauses (`，；。！？：……`), balanced sound throttling, `<alpha=#00>` hidden-tail tag protection, and zero spurious ASCII spaces between Chinese characters.
 - **In-Game Language Switcher & Hotkey:** Adds a native `语言：简体中文` / `Language: English` toggle inside **设置 → 游戏设置** (`GameplayOptionsPanel`) and supports pressing `F9` at any time for instant live EN ↔ ZH switching.
 
 ## Repository Layout

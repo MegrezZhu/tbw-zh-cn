@@ -32,7 +32,7 @@
     - **打字机 / 档案文本（`atwriter*`、`Sitka*`）：** `tbw_typewriter.ttf` — *霞鹜漫黑 Regular (LXGW Marker Gothic Regular v1.012)*（`1.02x` 缩放）
     - **战术无衬线与普通对话字体（`Bahnschrift*`、`OpenSansRegular`、`LiberationSans` 及全局后备）：** `tbw_tactical_sans.ttf` — *更纱黑体 UI SC SemiBold (Sarasa UI SC SemiBold v1.0.44)*
   - 在动态图集分页与 `TMP_MaterialManager.GetFallbackMaterial` 回退材质中自动调整过滤采样（`FilterMode.Bilinear`、`anisoLevel = 4`）及各角色安全字重/膨胀上限（`_FaceDilate`、`_WeightBold`、`_Sharpness`、`UNDERLAY_ON`、`OUTLINE_ON`、`GLOW_ON`），支持游戏内 **`对话字体：打字机` ↔ `普通`** 实时切换，并兼容传统 `UnityEngine.UI.Text`。
-- **CJK 打字机逐字动画：** 针对 `SpeechBubble` 与 `WordByWordText` 实现中文 1–2 字节奏分词，避免在中文字符之间错误插入半角空格。
+- **CJK 逐字打字机动画：** 针对 `SpeechBubble` 与 `WordByWordText` 实现中文单字逐字（每拍 1 字）分词显示，按英文阅读速度缩放字符间隔（`0.56x`）以保持总体节奏一致，支持中文标点停顿（`，；。！？：……`）、每两字一次的平衡音效节奏与隐藏尾段颜色标签剥离，同时避免在中文字符之间错误插入半角空格。
 - **游戏内语言切换与热键：** 在 **设置 → 游戏设置**（`GameplayOptionsPanel`）中新增原生 `语言：简体中文` / `Language: English` 切换按钮，并支持随时按 `F9` 实时切换中英文。
 
 ## 仓库结构

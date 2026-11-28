@@ -4,6 +4,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using HarmonyLib;
 using Ink.Runtime;
 using TMPro;
@@ -20,20 +21,44 @@ namespace TBWSimplifiedChinese
         private class BubbleFlag { public bool IsCjk; }
         private static readonly ConditionalWeakTable<object, BubbleFlag> _cjkBubbles = new ConditionalWeakTable<object, BubbleFlag>();
 
-        // Reflection fields for SpeechBubble and WordByWordText
-        private static readonly FieldInfo SbWordsField = typeof(SpeechBubble).GetField("words", BindingFlags.Instance | BindingFlags.NonPublic);
-        private static readonly FieldInfo SbWordIndexField = typeof(SpeechBubble).GetField("wordIndex", BindingFlags.Instance | BindingFlags.NonPublic);
-        private static readonly FieldInfo SbBuilderField = typeof(SpeechBubble).GetField("builder", BindingFlags.Instance | BindingFlags.NonPublic);
-        private static readonly FieldInfo SbConstantSizeField = typeof(SpeechBubble).GetField("constantSize", BindingFlags.Static | BindingFlags.NonPublic);
-        private static readonly FieldInfo SbTextField = typeof(SpeechBubble).GetField("text", BindingFlags.Instance | BindingFlags.NonPublic);
-        private static readonly FieldInfo SbWordTimerField = typeof(SpeechBubble).GetField("wordTimer", BindingFlags.Instance | BindingFlags.NonPublic);
-        private static readonly FieldInfo SbEventualTextField = typeof(SpeechBubble).GetField("eventualText", BindingFlags.Instance | BindingFlags.NonPublic);
+        private const BindingFlags AnyInstance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        private const float CjkCharTimeScale = 0.56f;
+        private const float CjkCommaPauseScale = 0.85f;
+        private static readonly Regex HiddenColorAlphaTagRegex = new Regex(@"</?(?:color|alpha)(?:=[^<>]*)?>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        private static readonly FieldInfo WbwWordsField = typeof(WordByWordText).GetField("words", BindingFlags.Instance | BindingFlags.NonPublic);
-        private static readonly FieldInfo WbwWordIndexField = typeof(WordByWordText).GetField("wordIndex", BindingFlags.Instance | BindingFlags.NonPublic);
-        private static readonly FieldInfo WbwTextField = typeof(WordByWordText).GetField("text", BindingFlags.Instance | BindingFlags.NonPublic);
-        private static readonly FieldInfo WbwEventualTextField = typeof(WordByWordText).GetField("eventualText", BindingFlags.Instance | BindingFlags.NonPublic);
-        private static readonly FieldInfo WbwLinebreakField = typeof(WordByWordText).GetField("linebreakPlaceholder", BindingFlags.Instance | BindingFlags.NonPublic);
+        [ThreadStatic]
+        private static bool _suppressNextTypeSound;
+
+        private struct TypewriterUpdateState
+        {
+            public bool IsCjk;
+            public int PrevWordIndex;
+            public string PrevText;
+        }
+
+        // Reflection fields for SpeechBubble and WordByWordText (mix of public and private fields in Assembly-CSharp)
+        private static readonly FieldInfo SbWordsField = typeof(SpeechBubble).GetField("words", AnyInstance);
+        private static readonly FieldInfo SbWordIndexField = typeof(SpeechBubble).GetField("wordIndex", AnyInstance);
+        private static readonly FieldInfo SbBuilderField = typeof(SpeechBubble).GetField("builder", AnyInstance);
+        private static readonly FieldInfo SbConstantSizeField = typeof(SpeechBubble).GetField("constantSize", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+        private static readonly FieldInfo SbTextField = typeof(SpeechBubble).GetField("text", AnyInstance);
+        private static readonly FieldInfo SbWordTimerField = typeof(SpeechBubble).GetField("wordTimer", AnyInstance);
+        private static readonly FieldInfo SbEventualTextField = typeof(SpeechBubble).GetField("eventualText", AnyInstance);
+        private static readonly FieldInfo SbTimeBetweenWordsField = typeof(SpeechBubble).GetField("timeBetweenWords", AnyInstance);
+        private static readonly FieldInfo SbPauseOnPeriodField = typeof(SpeechBubble).GetField("pauseOnPeriod", AnyInstance);
+        private static readonly FieldInfo SbPauseOnCommaField = typeof(SpeechBubble).GetField("pauseOnComma", AnyInstance);
+        private static readonly FieldInfo SbPauseOnFourDotsField = typeof(SpeechBubble).GetField("pauseOnFourDots", AnyInstance);
+        private static readonly FieldInfo SbFastMultiplierField = typeof(SpeechBubble).GetField("fastMultiplier", AnyInstance);
+        private static readonly FieldInfo SbSlowMultiplierField = typeof(SpeechBubble).GetField("slowMultiplier", AnyInstance);
+        private static readonly FieldInfo SbTextSpeedField = typeof(SpeechBubble).GetField("textSpeed", AnyInstance);
+
+        private static readonly FieldInfo WbwWordsField = typeof(WordByWordText).GetField("words", AnyInstance);
+        private static readonly FieldInfo WbwWordIndexField = typeof(WordByWordText).GetField("wordIndex", AnyInstance);
+        private static readonly FieldInfo WbwTextField = typeof(WordByWordText).GetField("text", AnyInstance);
+        private static readonly FieldInfo WbwEventualTextField = typeof(WordByWordText).GetField("eventualText", AnyInstance);
+        private static readonly FieldInfo WbwLinebreakField = typeof(WordByWordText).GetField("linebreakPlaceholder", AnyInstance);
+        private static readonly FieldInfo WbwWordTimerField = typeof(WordByWordText).GetField("wordTimer", AnyInstance);
+        private static readonly FieldInfo WbwTimeBetweenWordsField = typeof(WordByWordText).GetField("timeBetweenWords", AnyInstance);
 
         private static readonly FieldInfo UguiSubTextObjectsField = typeof(TextMeshProUGUI).GetField("m_subTextObjects", BindingFlags.Instance | BindingFlags.NonPublic);
         private static readonly FieldInfo Tmp3dSubTextObjectsField = typeof(TextMeshPro).GetField("m_subTextObjects", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -148,7 +173,12 @@ namespace TBWSimplifiedChinese
         [HarmonyPostfix]
         private static void PostfixSpeechBubbleSetText(SpeechBubble __instance, string _text, bool _instant)
         {
-            if (__instance == null || _instant || string.IsNullOrEmpty(_text)) return;
+            if (__instance == null) return;
+            if (_instant || string.IsNullOrEmpty(_text))
+            {
+                SetCjkFlag(__instance, false);
+                return;
+            }
             bool isCjk = Plugin.IsChinese && TranslationManager.ContainsCjk(_text);
             SetCjkFlag(__instance, isCjk);
             if (!isCjk) return;
@@ -177,9 +207,15 @@ namespace TBWSimplifiedChinese
                 for (int i = 0; i < words.Length; i++)
                 {
                     string token = words[i].Replace("NewLine", "\n");
-                    sb.Append(token);
-                    if (i == wordIndex && constantSize)
+                    if (i > wordIndex && constantSize)
                     {
+                        // Strip <color>/<alpha> tags from the hidden tail so they cannot override <alpha=#00> early
+                        token = HiddenColorAlphaTagRegex.Replace(token, string.Empty);
+                    }
+                    sb.Append(token);
+                    if (i == wordIndex)
+                    {
+                        if (!constantSize) break;
                         sb.Append("<alpha=#00>");
                     }
                 }
@@ -190,6 +226,107 @@ namespace TBWSimplifiedChinese
             {
                 return true;
             }
+        }
+
+        [HarmonyPatch(typeof(SoundManager), "PlaySound", new Type[] { typeof(AudioClip), typeof(SoundType) })]
+        [HarmonyPrefix]
+        private static bool PrefixSoundManagerPlaySound(ref AudioSource __result)
+        {
+            if (_suppressNextTypeSound)
+            {
+                _suppressNextTypeSound = false;
+                __result = null;
+                return false;
+            }
+            return true;
+        }
+
+        [HarmonyPatch(typeof(SpeechBubble), "Update")]
+        [HarmonyPrefix]
+        private static void PrefixSpeechBubbleUpdate(SpeechBubble __instance, ref TypewriterUpdateState __state)
+        {
+            __state = default(TypewriterUpdateState);
+            _suppressNextTypeSound = false;
+            if (__instance == null || !GetCjkFlag(__instance)) return;
+            try
+            {
+                string[] words = SbWordsField != null ? (SbWordsField.GetValue(__instance) as string[]) : null;
+                int wordIndex = SbWordIndexField != null ? (int)SbWordIndexField.GetValue(__instance) : -1;
+                ManualTimer wordTimer = SbWordTimerField != null ? (SbWordTimerField.GetValue(__instance) as ManualTimer) : null;
+                if (words == null || wordTimer == null) return;
+
+                __state.IsCjk = true;
+                __state.PrevWordIndex = wordIndex;
+
+                if (wordTimer.Complete && wordIndex >= 0 && wordIndex < words.Length)
+                {
+                    string tok = words[wordIndex];
+                    if (tok == "NewLine" || tok == "\n" || ((wordIndex % 2 == 1) && wordIndex < words.Length - 1))
+                    {
+                        _suppressNextTypeSound = true;
+                    }
+                }
+            }
+            catch { }
+        }
+
+        [HarmonyPatch(typeof(SpeechBubble), "Update")]
+        [HarmonyPostfix]
+        private static void PostfixSpeechBubbleUpdate(SpeechBubble __instance, TypewriterUpdateState __state)
+        {
+            _suppressNextTypeSound = false;
+            if (!__state.IsCjk || __instance == null) return;
+            try
+            {
+                string[] words = SbWordsField != null ? (SbWordsField.GetValue(__instance) as string[]) : null;
+                int wordIndex = SbWordIndexField != null ? (int)SbWordIndexField.GetValue(__instance) : -1;
+                ManualTimer wordTimer = SbWordTimerField != null ? (SbWordTimerField.GetValue(__instance) as ManualTimer) : null;
+                if (words == null || wordTimer == null) return;
+
+                if (wordIndex == __state.PrevWordIndex + 1 && __state.PrevWordIndex >= 0 && __state.PrevWordIndex < words.Length)
+                {
+                    float timeBetweenWords = (float)SbTimeBetweenWordsField.GetValue(__instance);
+                    float baseDelay = timeBetweenWords * CjkCharTimeScale;
+                    float pause = 0f;
+                    bool applySpeed = true;
+                    string tok = words[__state.PrevWordIndex];
+
+                    if (__state.PrevWordIndex < words.Length - 1)
+                    {
+                        if (tok.Contains("....") || tok.Contains("…………"))
+                        {
+                            pause = (float)SbPauseOnFourDotsField.GetValue(__instance);
+                            applySpeed = false;
+                        }
+                        else if (tok.Contains("……") || ContainsAnyChar(tok, '。', '？', '！', '：', '.', '?', '!', ':'))
+                        {
+                            pause = (float)SbPauseOnPeriodField.GetValue(__instance);
+                        }
+                        else if (ContainsAnyChar(tok, '，', '；', ','))
+                        {
+                            pause = (float)SbPauseOnCommaField.GetValue(__instance) * CjkCommaPauseScale;
+                        }
+                    }
+
+                    float delay = baseDelay + pause;
+                    if (applySpeed)
+                    {
+                        SpeechBubble.TextSpeed ts = (SpeechBubble.TextSpeed)SbTextSpeedField.GetValue(__instance);
+                        if (ts == SpeechBubble.TextSpeed.Fast)
+                        {
+                            delay *= (float)SbFastMultiplierField.GetValue(__instance);
+                        }
+                        else if (ts == SpeechBubble.TextSpeed.Slow)
+                        {
+                            delay *= (float)SbSlowMultiplierField.GetValue(__instance);
+                        }
+                    }
+
+                    float wordMult = Managers.DialogSpeed != null ? Managers.DialogSpeed.WordMultiplier : 1f;
+                    wordTimer.SetAndStart(delay * wordMult);
+                }
+            }
+            catch { }
         }
 
         // ------------------------------------------------------------------
@@ -241,50 +378,127 @@ namespace TBWSimplifiedChinese
                 }
                 SetCjkFlag(__instance, true);
                 string lb = WbwLinebreakField != null ? (WbwLinebreakField.GetValue(__instance) as string) : " <br> ";
-                if (!string.IsNullOrEmpty(lb))
+                string lbTrimmed = !string.IsNullOrEmpty(lb) ? lb.Trim() : "<br>";
+                string cleanEv = !string.IsNullOrEmpty(lb) ? ev.Replace(lb, "\n") : ev;
+                if (WbwEventualTextField != null && cleanEv != ev)
                 {
-                    ev = ev.Replace(lb, "\n");
-                    if (WbwEventualTextField != null) WbwEventualTextField.SetValue(__instance, ev);
+                    WbwEventualTextField.SetValue(__instance, cleanEv);
                 }
+                string tokenizedInput = !string.IsNullOrEmpty(lbTrimmed) ? cleanEv.Replace("\n", lbTrimmed) : cleanEv;
                 if (WbwWordsField != null)
                 {
-                    string[] tokens = TokenizeCjkForTypewriter(ev, lb != null ? lb.Trim() : "<br>");
+                    string[] tokens = TokenizeCjkForTypewriter(tokenizedInput, lbTrimmed);
                     WbwWordsField.SetValue(__instance, tokens);
                 }
             }
             catch { }
         }
 
+        [HarmonyPatch(typeof(WordByWordText), "InstantComplete", new Type[] { typeof(bool) })]
+        [HarmonyPrefix]
+        private static void PrefixWordByWordInstantComplete()
+        {
+            _suppressNextTypeSound = false;
+        }
+
         [HarmonyPatch(typeof(WordByWordText), "Update")]
         [HarmonyPrefix]
-        private static void PrefixWordByWordUpdate(WordByWordText __instance, ref string __state)
+        private static void PrefixWordByWordUpdate(WordByWordText __instance, ref TypewriterUpdateState __state)
         {
-            __state = null;
-            if (!GetCjkFlag(__instance)) return;
-            // WordByWordText.Update appends " " after each word; strip the single space afterwards if added for CJK
-            TMP_Text tm = WbwTextField != null ? (WbwTextField.GetValue(__instance) as TMP_Text) : null;
-            if (tm != null) __state = tm.text;
+            __state = default(TypewriterUpdateState);
+            _suppressNextTypeSound = false;
+            if (__instance == null || !GetCjkFlag(__instance)) return;
+            try
+            {
+                TMP_Text tm = WbwTextField != null ? (WbwTextField.GetValue(__instance) as TMP_Text) : null;
+                string[] words = WbwWordsField != null ? (WbwWordsField.GetValue(__instance) as string[]) : null;
+                int wordIndex = WbwWordIndexField != null ? (int)WbwWordIndexField.GetValue(__instance) : -1;
+                ManualTimer wordTimer = WbwWordTimerField != null ? (WbwWordTimerField.GetValue(__instance) as ManualTimer) : null;
+
+                __state.IsCjk = true;
+                __state.PrevWordIndex = wordIndex;
+                __state.PrevText = tm != null ? tm.text : null;
+
+                string lb = WbwLinebreakField != null ? (WbwLinebreakField.GetValue(__instance) as string) : " <br> ";
+                string lbTrimmed = !string.IsNullOrEmpty(lb) ? lb.Trim() : "<br>";
+
+                if (wordTimer != null && wordTimer.Complete && words != null &&
+                    wordIndex >= 0 && wordIndex < words.Length - 1 &&
+                    words[wordIndex] != lbTrimmed && (wordIndex % 2 == 1))
+                {
+                    _suppressNextTypeSound = true;
+                }
+            }
+            catch { }
         }
 
         [HarmonyPatch(typeof(WordByWordText), "Update")]
         [HarmonyPostfix]
-        private static void PostfixWordByWordUpdate(WordByWordText __instance, string __state)
+        private static void PostfixWordByWordUpdate(WordByWordText __instance, TypewriterUpdateState __state)
         {
-            if (__state == null || !GetCjkFlag(__instance)) return;
+            _suppressNextTypeSound = false;
+            if (!__state.IsCjk || __instance == null) return;
             try
             {
+                string[] words = WbwWordsField != null ? (WbwWordsField.GetValue(__instance) as string[]) : null;
+                int wordIndex = WbwWordIndexField != null ? (int)WbwWordIndexField.GetValue(__instance) : -1;
+                ManualTimer wordTimer = WbwWordTimerField != null ? (WbwWordTimerField.GetValue(__instance) as ManualTimer) : null;
                 TMP_Text tm = WbwTextField != null ? (WbwTextField.GetValue(__instance) as TMP_Text) : null;
-                if (tm == null) return;
-                string cur = tm.text;
-                if (cur != __state && cur.EndsWith(" ") && cur.Length >= 2)
+                string lb = WbwLinebreakField != null ? (WbwLinebreakField.GetValue(__instance) as string) : " <br> ";
+                string lbTrimmed = !string.IsNullOrEmpty(lb) ? lb.Trim() : "<br>";
+
+                if (words != null && wordIndex == __state.PrevWordIndex + 1 &&
+                    __state.PrevWordIndex >= 0 && __state.PrevWordIndex < words.Length)
                 {
-                    char prev = cur[cur.Length - 2];
-                    if (prev > 127 || prev == '\n')
+                    string tok = words[__state.PrevWordIndex];
+                    if (tm != null && __state.PrevText != null &&
+                        __state.PrevWordIndex < words.Length - 1 && tok != lbTrimmed)
                     {
-                        TranslationManager.SuppressHook = true;
-                        try { tm.text = cur.Substring(0, cur.Length - 1); }
-                        finally { TranslationManager.SuppressHook = false; }
+                        string cur = tm.text;
+                        if (cur != __state.PrevText && cur.EndsWith(" "))
+                        {
+                            TranslationManager.SuppressHook = true;
+                            try { tm.text = cur.Substring(0, cur.Length - 1); }
+                            finally { TranslationManager.SuppressHook = false; }
+                        }
                     }
+
+                    if (wordTimer != null && WbwTimeBetweenWordsField != null)
+                    {
+                        float timeBetweenWords = (float)WbwTimeBetweenWordsField.GetValue(__instance);
+                        float baseDelay = timeBetweenWords * CjkCharTimeScale;
+                        float pause = 0f;
+                        if (__state.PrevWordIndex < words.Length - 1)
+                        {
+                            if (tok.Contains("……") || tok.Contains("....") || ContainsAnyChar(tok, '。', '？', '！', '：', '.', '?', '!', ':'))
+                            {
+                                pause = timeBetweenWords * 3.75f;
+                            }
+                            else if (ContainsAnyChar(tok, '，', '；', ','))
+                            {
+                                pause = timeBetweenWords * 1.5f * CjkCommaPauseScale;
+                            }
+                        }
+                        wordTimer.SetAndStart(baseDelay + pause);
+                    }
+                }
+            }
+            catch { }
+        }
+
+        [HarmonyPatch(typeof(WordByWordText), "GetApproximateDuration")]
+        [HarmonyPostfix]
+        private static void PostfixWordByWordApproxDuration(WordByWordText __instance, ref float __result)
+        {
+            if (!GetCjkFlag(__instance) || __instance == null) return;
+            try
+            {
+                string[] words = WbwWordsField != null ? (WbwWordsField.GetValue(__instance) as string[]) : null;
+                if (words != null && WbwTimeBetweenWordsField != null)
+                {
+                    float timeBetweenWords = (float)WbwTimeBetweenWordsField.GetValue(__instance);
+                    __result -= words.Length * timeBetweenWords * (1f - CjkCharTimeScale);
+                    if (__result < 0f) __result = 0f;
                 }
             }
             catch { }
@@ -592,55 +806,110 @@ namespace TBWSimplifiedChinese
             return _cjkBubbles.TryGetValue(key, out flag) && flag.IsCjk;
         }
 
-        private static bool IsCjkChar(char c)
+        private static bool IsCjkOrFullwidthChar(char c)
         {
             return (c >= '\u4E00' && c <= '\u9FFF') ||
                    (c >= '\u3400' && c <= '\u4DBF') ||
                    (c >= '\u3000' && c <= '\u303F') ||
-                   (c >= '\uFF00' && c <= '\uFFEF');
+                   (c >= '\uFF00' && c <= '\uFFEF') ||
+                   c == '\u2014' || // —
+                   c == '\u2026' || // …
+                   c == '\u201C' || // “
+                   c == '\u201D' || // ”
+                   c == '\u2018' || // ‘
+                   c == '\u2019' || // ’
+                   c == '\u00B7';   // ·
+        }
+
+        private static bool IsOpeningPunct(char c)
+        {
+            return c == '\u201C' || c == '\u2018' || c == '（' || c == '《' || c == '「' || c == '【' || c == '(';
         }
 
         private static bool IsClosingPunct(char c)
         {
             return c == '，' || c == '。' || c == '！' || c == '？' || c == '：' || c == '；' ||
-                   c == '、' || c == '”' || c == '’' || c == '）' || c == '》' || c == '」' ||
-                   c == '…' || c == '.' || c == ',' || c == '!' || c == '?' || c == ':' || c == ';';
+                   c == '、' || c == '\u201D' || c == '\u2019' || c == '）' || c == '》' || c == '」' || c == '】' ||
+                   c == '\u2026' || c == '\u00B7' || c == '.' || c == ',' || c == '!' || c == '?' || c == ':' || c == ';' || c == ')';
         }
 
-        private static string[] TokenizeCjkForTypewriter(string text, string specialLinebreakToken)
+        private static bool ContainsAnyChar(string s, params char[] chars)
+        {
+            if (string.IsNullOrEmpty(s)) return false;
+            for (int i = 0; i < chars.Length; i++)
+            {
+                if (s.IndexOf(chars[i]) >= 0) return true;
+            }
+            return false;
+        }
+
+        private static void FlushPending(List<string> tokens, StringBuilder pending)
+        {
+            if (pending.Length == 0) return;
+            if (tokens.Count > 0)
+            {
+                tokens[tokens.Count - 1] = tokens[tokens.Count - 1] + pending.ToString();
+            }
+            else
+            {
+                tokens.Add(pending.ToString());
+            }
+            pending.Length = 0;
+        }
+
+        internal static string[] TokenizeCjkForTypewriter(string text, string specialLinebreakToken)
         {
             List<string> tokens = new List<string>();
+            if (string.IsNullOrEmpty(text)) return tokens.ToArray();
+
+            StringBuilder pending = new StringBuilder();
             int i = 0;
             int len = text.Length;
             while (i < len)
             {
-                // Preserve rich-text tags as part of the next or standalone token
                 if (text[i] == '<')
                 {
                     int close = text.IndexOf('>', i);
                     if (close > i)
                     {
                         string tag = text.Substring(i, close - i + 1);
-                        if (tag == "<br>" && !string.IsNullOrEmpty(specialLinebreakToken))
+                        i = close + 1;
+
+                        if (!string.IsNullOrEmpty(specialLinebreakToken) &&
+                            string.Equals(tag, "<br>", StringComparison.OrdinalIgnoreCase))
                         {
+                            FlushPending(tokens, pending);
                             tokens.Add(specialLinebreakToken);
                         }
-                        else if (tokens.Count > 0 && tag.StartsWith("</"))
+                        else if (tag.StartsWith("</", StringComparison.Ordinal))
                         {
-                            tokens[tokens.Count - 1] = tokens[tokens.Count - 1] + tag;
+                            if (tokens.Count > 0 && pending.Length == 0)
+                            {
+                                string merged = tokens[tokens.Count - 1] + tag;
+                                if (i < len && IsClosingPunct(text[i]))
+                                {
+                                    int pStart = i;
+                                    while (i < len && IsClosingPunct(text[i])) i++;
+                                    merged += text.Substring(pStart, i - pStart);
+                                }
+                                tokens[tokens.Count - 1] = merged;
+                            }
+                            else
+                            {
+                                pending.Append(tag);
+                            }
                         }
                         else
                         {
-                            // Attach opening tag to following character token if possible
-                            tokens.Add(tag);
+                            pending.Append(tag);
                         }
-                        i = close + 1;
                         continue;
                     }
                 }
 
                 if (text[i] == '\n')
                 {
+                    FlushPending(tokens, pending);
                     tokens.Add("\n");
                     i++;
                     continue;
@@ -655,17 +924,25 @@ namespace TBWSimplifiedChinese
                     i + specialLinebreakToken.Length <= len &&
                     string.CompareOrdinal(text, i, specialLinebreakToken, 0, specialLinebreakToken.Length) == 0)
                 {
+                    FlushPending(tokens, pending);
                     tokens.Add(specialLinebreakToken);
                     i += specialLinebreakToken.Length;
                     continue;
                 }
 
-                if (IsCjkChar(text[i]))
+                if (IsOpeningPunct(text[i]))
+                {
+                    pending.Append(text[i]);
+                    i++;
+                    continue;
+                }
+
+                if (IsCjkOrFullwidthChar(text[i]))
                 {
                     int start = i;
                     i++;
-                    // Include 1 extra CJK char (2-char cadence) + any trailing closing punctuation
-                    if (i < len && IsCjkChar(text[i]) && !IsClosingPunct(text[i]))
+                    // Keep double em-dash —— or double ellipsis …… together as one beat
+                    if ((text[start] == '\u2014' || text[start] == '\u2026') && i < len && text[i] == text[start])
                     {
                         i++;
                     }
@@ -674,9 +951,10 @@ namespace TBWSimplifiedChinese
                         i++;
                     }
                     string tok = text.Substring(start, i - start);
-                    if (tokens.Count > 0 && tokens[tokens.Count - 1].StartsWith("<") && !tokens[tokens.Count - 1].StartsWith("</") && !tokens[tokens.Count - 1].EndsWith("<br>"))
+                    if (pending.Length > 0)
                     {
-                        tokens[tokens.Count - 1] = tokens[tokens.Count - 1] + tok;
+                        tokens.Add(pending.ToString() + tok);
+                        pending.Length = 0;
                     }
                     else
                     {
@@ -687,7 +965,8 @@ namespace TBWSimplifiedChinese
 
                 // ASCII word / number / whitespace chunk
                 int wStart = i;
-                while (i < len && !IsCjkChar(text[i]) && text[i] != '<' && text[i] != '\n' && text[i] != '\r')
+                while (i < len && !IsCjkOrFullwidthChar(text[i]) && !IsOpeningPunct(text[i]) &&
+                       text[i] != '<' && text[i] != '\n' && text[i] != '\r')
                 {
                     if (text[i] == ' ')
                     {
@@ -696,16 +975,30 @@ namespace TBWSimplifiedChinese
                     }
                     i++;
                 }
-                string asciiTok = text.Substring(wStart, i - wStart);
-                if (tokens.Count > 0 && tokens[tokens.Count - 1].StartsWith("<") && !tokens[tokens.Count - 1].StartsWith("</"))
+                if (i > wStart && text[i - 1] != ' ')
                 {
-                    tokens[tokens.Count - 1] = tokens[tokens.Count - 1] + asciiTok;
+                    while (i < len && IsClosingPunct(text[i]))
+                    {
+                        i++;
+                    }
+                }
+                string asciiTok = text.Substring(wStart, i - wStart);
+                if (asciiTok == " " && tokens.Count > 0 && pending.Length == 0)
+                {
+                    tokens[tokens.Count - 1] = tokens[tokens.Count - 1] + " ";
+                }
+                else if (pending.Length > 0)
+                {
+                    tokens.Add(pending.ToString() + asciiTok);
+                    pending.Length = 0;
                 }
                 else
                 {
                     tokens.Add(asciiTok);
                 }
             }
+
+            FlushPending(tokens, pending);
             return tokens.ToArray();
         }
     }
