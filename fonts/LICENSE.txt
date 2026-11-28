@@ -4,23 +4,30 @@ Tactical Breach Wizards — Simplified Chinese Mod Bundled Fonts
 All fonts bundled in this directory are distributed under the SIL Open Font
 License, Version 1.1 (OFL-1.1).
 
-1. tbw_ui_bold.otf — Glow Sans SC Condensed ExtraBold (未来荧黑 紧缩体 ExtraBold)
-   Source: https://github.com/welai/glow-sans (v0.93)
+1. tbw_ui_bold.otf — Glow Sans SC Condensed Bold (未来荧黑 Condensed Bold)
+   Version: 0.93
+   Source: https://github.com/welai/glow-sans
+   Copyright (c) 2021 Project Welai
    License: SIL Open Font License 1.1
-   Role: Tactical Bold UI (buttons, menus, ability bars, tabs)
+   Role: Tactical Bold UI (buttons, menus, ability bars, tabs, turn banners)
 
-2. tbw_display_heavy.otf — Glow Sans SC Condensed Heavy (未来荧黑 紧缩体 Heavy)
-   Source: https://github.com/welai/glow-sans (v0.93)
+2. tbw_display_heavy.otf — Glow Sans SC Normal Bold (未来荧黑 Normal Bold)
+   Version: 0.93
+   Source: https://github.com/welai/glow-sans
+   Copyright (c) 2021 Project Welai
    License: SIL Open Font License 1.1
-   Role: Heavy Impact Display (chapter, location, and mission title cards)
+   Role: Heavy Impact Display (chapter, location, zone-clear, and mission title cards)
 
-3. tbw_typewriter.ttf — Xiangcui Dazijiti W35 (香萃打字机体 W35)
-   Source: https://github.com/Miiiller/Xiangcui-Dazijiti
+3. tbw_typewriter.ttf — Zhuque Fangsong Regular (朱雀仿宋技术预览版 Regular)
+   Version: 0.212
+   Source: https://github.com/TrionesType/zhuque (http://www.trionestype.com/)
+   Copyright 2023 JadeFoci (TrionesType / 璇玑造字)
    License: SIL Open Font License 1.1
-   Role: Retro Typewriter / Dossier (speech bubbles, briefings, map labels)
+   Role: Crisp Tactical Dossier / Fangsong Serif (speech bubbles, briefings, map labels)
 
 4. tbw_tactical_sans.ttf — Sarasa UI SC SemiBold (更纱黑体 UI SC SemiBold)
-   Source: https://github.com/be5invis/Sarasa-Gothic (v1.0.44)
+   Version: 1.0.44
+   Source: https://github.com/be5invis/Sarasa-Gothic
    Copyright (c) 2015-2025, Renzhi Li (aka. Belleve Invis)
    Portions Copyright (c) 2016 The Inter Project Authors
    Portions Copyright (c) 2014-2021 Adobe Systems Incorporated

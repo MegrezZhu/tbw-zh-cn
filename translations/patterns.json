@@ -452,8 +452,76 @@
     "replacement": "消耗 $1 行动点，<color=$2>获得</color> $3$4 法力"
   },
   {
+    "pattern": "^(?i)Costs\\s+([^,\\r\\n]+),\\s+([^,\\r\\n]+),\\s+([^,\\r\\n]+),\\s+(<color=[^>]+>Gain\\b[^\\r\\n]+)$",
+    "replacement": "消耗 $1、$2、$3，$4"
+  },
+  {
+    "pattern": "^(?i)Costs\\s+([^,\\r\\n]+),\\s+([^,\\r\\n]+),\\s+(<color=[^>]+>Gain\\b[^\\r\\n]+)$",
+    "replacement": "消耗 $1、$2，$3"
+  },
+  {
+    "pattern": "^(?i)Costs\\s+([^,\\r\\n]+),\\s+(<color=[^>]+>Gain\\b[^\\r\\n]+)$",
+    "replacement": "消耗 $1，$2"
+  },
+  {
+    "pattern": "^(?i)Costs\\s+([^,\\r\\n]+),\\s+([^,\\r\\n]+),\\s+([^,\\r\\n]+),\\s+(Gain\\b[^\\r\\n]+)$",
+    "replacement": "消耗 $1、$2、$3，$4"
+  },
+  {
+    "pattern": "^(?i)Costs\\s+([^,\\r\\n]+),\\s+([^,\\r\\n]+),\\s+(Gain\\b[^\\r\\n]+)$",
+    "replacement": "消耗 $1、$2，$3"
+  },
+  {
+    "pattern": "^(?i)Costs\\s+([^,\\r\\n]+),\\s+(Gain\\b[^\\r\\n]+)$",
+    "replacement": "消耗 $1，$2"
+  },
+  {
+    "pattern": "^(?i)Costs\\s+([^,\\r\\n]+),\\s+([^,\\r\\n]+),\\s+([^,\\r\\n]+)$",
+    "replacement": "消耗 $1、$2、$3"
+  },
+  {
+    "pattern": "^(?i)Costs\\s+([^,\\r\\n]+),\\s+([^,\\r\\n]+)$",
+    "replacement": "消耗 $1、$2"
+  },
+  {
     "pattern": "^(?i)Costs\\s+([^\\r\\n]+)$",
     "replacement": "消耗 $1"
+  },
+  {
+    "pattern": "^([^,\\r\\n]+),\\s+(<color=[^>]+>Gain\\b[^\\r\\n]+)$",
+    "replacement": "$1，$2"
+  },
+  {
+    "pattern": "^([^,\\r\\n]+),\\s+(Gain\\b[^\\r\\n]+)$",
+    "replacement": "$1，$2"
+  },
+  {
+    "pattern": "^(?i)(<color=[^>]+>)Gain\\s+(.+?)(</color>)$",
+    "replacement": "$1获得 $2$3"
+  },
+  {
+    "pattern": "^(?i)Gain\\s+([^\\r\\n]+)$",
+    "replacement": "获得 $1"
+  },
+  {
+    "pattern": "^(<color=[^>]+>X</color>\\s+)([^\\r\\n]+)$",
+    "replacement": "$1$2"
+  },
+  {
+    "pattern": "^(?i)((?:<color=[^>]+>|<sprite [^>]+>|<space=[^>]+>|<s>|\\s)*)([^\\s<]+(?:<space=[^>]+>[^\\s<]+)*)\\s+Action(?:s|\\s*Points?)?((?:</s>|</color>|\\s)*)$",
+    "replacement": "$1$2 行动点$3"
+  },
+  {
+    "pattern": "^(?i)((?:<color=[^>]+>|<sprite [^>]+>|<space=[^>]+>|<s>|\\s)*)([^\\s<]+(?:<space=[^>]+>[^\\s<]+)*)\\s+Mana((?:</s>|</color>|\\s)*)$",
+    "replacement": "$1$2 法力$3"
+  },
+  {
+    "pattern": "^(?i)((?:<color=[^>]+>|<sprite [^>]+>|<space=[^>]+>|<s>|\\s)*)([^\\s<]+(?:<space=[^>]+>[^\\s<]+)*)\\s+Uses?\\s+Per\\s+Turn((?:</s>|</color>|\\s)*)$",
+    "replacement": "$1每回合限用 $2 次$3"
+  },
+  {
+    "pattern": "^(?i)((?:<color=[^>]+>|<sprite [^>]+>|<space=[^>]+>|<s>|\\s)*)([^\\s<]+(?:<space=[^>]+>[^\\s<]+)*)\\s+Per\\s+Encounters?((?:</s>|</color>|\\s)*)$",
+    "replacement": "$1每场遭遇战限用 $2 次$3"
   },
   {
     "pattern": "^(\\d+)\\s+UsesPerTurn$",
@@ -754,6 +822,30 @@
   {
     "pattern": "^([^\\r\\n]+?)\\s+\\[move on\\]$",
     "replacement": "$1 [继续]"
+  },
+  {
+    "pattern": "^(<b><color=[^>]+>)(.+?)(</color></b>)\\s+(<color=[^>]+>)(.*?)(</color>)$",
+    "replacement": "$1$2$3 $4$5$6"
+  },
+  {
+    "pattern": "^(<b><color=[^>]+>)(.+?)(</color></b>)$",
+    "replacement": "$1$2$3"
+  },
+  {
+    "pattern": "^((?:<sprite [^>]+>|<space=[^>]+>|\\s)*)(<color=white>)([+-]?(?:\\d+(?:<space=[^>]+>(?:[-+]|\\d+)|[/%+-]\\d*|\\+)?|X\\+?))(\\s*<space=[^>]+>\\s*)([^<\\r\\n]+?)(</color>)$",
+    "replacement": "$1$2$3$4$5$6"
+  },
+  {
+    "pattern": "^((?:<sprite [^>]+>|<space=[^>]+>|\\s)*)(<color=white>)([+-]?(?:\\d+(?:<space=[^>]+>(?:[-+]|\\d+)|[/%+-]\\d*|\\+)?|X\\+?))\\s+([^<\\r\\n]+?)(</color>)$",
+    "replacement": "$1$2$3 $4$5"
+  },
+  {
+    "pattern": "^((?:<sprite [^>]+>|<space=[^>]+>|\\s)*)(<color=white>)([^<\\r\\n]+?)(</color>)$",
+    "replacement": "$1$2$3$4"
+  },
+  {
+    "pattern": "^((?:<sprite [^>]+>|<space=[^>]+>)+(?:\\s|<sprite [^>]+>|<space=[^>]+>)*)([^<\\r\\n]+)$",
+    "replacement": "$1$2"
   },
   {
     "pattern": "^<b><color=#([0-9A-Fa-f]+)>((?:<sprite [^>]+>|<space=[^>]+>)*)\\s*([+-]?\\d+|X(?:\\+\\d+)?)\\s+Health</color></b>$",
@@ -1770,5 +1862,501 @@
   {
     "pattern": "^(?i)(\\d+)\\s+team members?$",
     "replacement": "$1 名队员"
+  },
+  {
+    "pattern": "^(?i)([^\\r\\n]+?)\\s+end of turn\\s+(\\d+):\\s*it's turn\\s+(\\d+)$",
+    "replacement": "$1（第 $2 回合结束前）：当前第 $3 回合"
+  },
+  {
+    "pattern": "^(?i)([^\\r\\n]+?):\\s*done$",
+    "replacement": "$1：完成"
+  },
+  {
+    "pattern": "^(?i)([^\\r\\n]+?):\\s*(\\d+)\\s+left$",
+    "replacement": "$1：剩余 $2"
+  },
+  {
+    "pattern": "^Start of player turn (\\d+)$",
+    "replacement": "第 $1 玩家回合开始"
+  },
+  {
+    "pattern": "^<color=#AC3DFF>Cushioned</color>\\s+reduced impact damage by (\\d+)$",
+    "replacement": "<color=#AC3DFF>缓冲</color>减免了 $1 点碰撞伤害"
+  },
+  {
+    "pattern": "^(<color=[^>]+>Cushioned</color>)\\s+reduced impact damage by (\\d+)$",
+    "replacement": "$1减免了 $2 点碰撞伤害"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+reduced impact damage by (\\d+)$",
+    "replacement": "$1 减免了 $2 点碰撞伤害"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+took (\\d+) extra damage from Brittle,\\s*Brittle reduced to (\\d+)$",
+    "replacement": "$1 因脆弱额外受到了 $2 点伤害，脆弱降至 $3 层"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+armour blocked (\\d+) damage$",
+    "replacement": "$1的护甲格挡了 $2 点伤害"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+shield soaked up (\\d+) damage$",
+    "replacement": "$1的护盾吸收了 $2 点伤害"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+took (\\d+) damage$",
+    "replacement": "$1 受到了 $2 点伤害"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+healed (\\d+) health$",
+    "replacement": "$1 恢复了 $2 点生命值"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+stability prevented (\\d+) knockback$",
+    "replacement": "$1的稳固度抵消了 $2 格击退"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+took (\\d+) knockback$",
+    "replacement": "$1 受到了 $2 格击退"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+hit something with (\\d+) knockback left$",
+    "replacement": "$1 撞击物体，剩余 $2 格击退"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+added (\\d+) extra impact damage$",
+    "replacement": "$1 附加了 $2 点额外碰撞伤害"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+fell into Death's Door$",
+    "replacement": "$1 坠入了死神之门"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+passed out$",
+    "replacement": "$1 昏迷了"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+was defenestrated$",
+    "replacement": "$1 被推下了窗户"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+vanished$",
+    "replacement": "$1 消失了"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+gained (\\d+) mana from incoming damage$",
+    "replacement": "$1 因承受伤害获得了 $2 点法力"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+gained mana for firing ([^\\r\\n]+?) on their turn\\.$",
+    "replacement": "$1 因在己方回合施放 $2 获得了法力。"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+gained (\\d+) mana for ([^\\r\\n]+)$",
+    "replacement": "$1 因 $3 获得了 $2 点法力"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+use refunded by Conviction perk,\\s*for knocking someone out\\.$",
+    "replacement": "$1 因击倒敌人触发“坚定信念”专长，返还了使用次数。"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+took a free shot at ([^\\r\\n]+?) with Supporting Fire\\.$",
+    "replacement": "$1 使用火力支援向 $2 免费开了一枪。"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+didn't have a clear shot at the target to provide Supporting Fire\\.$",
+    "replacement": "$1 对目标没有清晰射界，无法提供火力支援。"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+shot ([^\\r\\n]+?) on overwatch$",
+    "replacement": "$1 在监视射击状态下击中了 $2"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+came back Confused:\\s*considers everyone hostile,\\s*and is Stunned for 1 turn$",
+    "replacement": "$1 复活后陷入混乱：将所有人视为敌对目标，并眩晕 1 回合"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+was Stunned:\\s*([^\\r\\n]+)$",
+    "replacement": "$1 被眩晕：$2"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+is no longer ([^\\r\\n]+)$",
+    "replacement": "$1 不再处于 $2 状态"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+is ([^\\r\\n]+?) for (\\d+) more turns?$",
+    "replacement": "$1 的 $2 状态还将持续 $3 回合"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+is ([^\\r\\n]+?) for (\\d+) turns?$",
+    "replacement": "$1 陷入 $2 状态，持续 $3 回合"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+is (Poisoned|Sedated|Stunned|Shaken|Confused|Brittle|Unsteady|Gasmasked|Clamped|Rabid|Reactive|Neutralised|Mildfire)$",
+    "replacement": "$1 陷入了 $2 状态"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+prevented ([^\\r\\n]+?) from gaining ([^\\r\\n]+)$",
+    "replacement": "$1 阻止了 $2 获得 $3"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+hit a ([^\\r\\n]+)$",
+    "replacement": "$1 撞上了 $2"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+was burned by a patch of Mildfire$",
+    "replacement": "$1 被一片温火灼伤了"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+was protected from Mildfire damage$",
+    "replacement": "$1 免受了温火伤害"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+was impaled by a thorn$",
+    "replacement": "$1 被荆棘刺伤了"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+exploded$",
+    "replacement": "$1 爆炸了"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+destroyed$",
+    "replacement": "$1 被摧毁了"
+  },
+  {
+    "pattern": "^Damage to ([^\\r\\n]+?) was transferred to ([^\\r\\n]+)$",
+    "replacement": "对 $1 的伤害已转移给 $2"
+  },
+  {
+    "pattern": "^(\\d+) damage and (\\d+) knockback to ([^\\r\\n]+?) was transferred to ([^\\r\\n]+)$",
+    "replacement": "对 $3 的 $1 点伤害与 $2 格击退已转移给 $4"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+created a clone \\(\\?!\\) to cheat death$",
+    "replacement": "$1 制造了一个分身（？！）逃过一死"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+cast\\s+([^\\r\\n]+?)\\s+on\\s+([^\\r\\n,]+),\\s+([^\\r\\n,]+),\\s+([^\\r\\n,]+),\\s+([^\\r\\n,]+)$",
+    "replacement": "$1 对 $3、$4、$5、$6 施放了 $2"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+cast\\s+([^\\r\\n]+?)\\s+on\\s+([^\\r\\n,]+),\\s+([^\\r\\n,]+),\\s+([^\\r\\n,]+)$",
+    "replacement": "$1 对 $3、$4、$5 施放了 $2"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+cast\\s+([^\\r\\n]+?)\\s+on\\s+([^\\r\\n,]+),\\s+([^\\r\\n,]+)$",
+    "replacement": "$1 对 $3、$4 施放了 $2"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+cast\\s+([^\\r\\n]+?)\\s+on\\s+([^\\r\\n]+)$",
+    "replacement": "$1 对 $3 施放了 $2"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+threw a\\s+([^\\r\\n]+)$",
+    "replacement": "$1 投掷了一枚 $2"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+Swapped with\\s+([^\\r\\n]+)$",
+    "replacement": "$1 与 $2 交换了位置"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+launched a Cleansing Vessel\\s+([^\\r\\n]+)$",
+    "replacement": "$1 向 $2 发射了净化圣器"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+launched a Cleansing Vessel$",
+    "replacement": "$1 发射了净化圣器"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+launched a Barrier drone\\s+([^\\r\\n]+)$",
+    "replacement": "$1 向 $2 放出了屏障无人机"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+launched a Barrier drone$",
+    "replacement": "$1 放出了屏障无人机"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+launched a drone\\s+([^\\r\\n]+)$",
+    "replacement": "$1 向 $2 放出了无人机"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+launched a drone$",
+    "replacement": "$1 放出了无人机"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+launched a grenade\\s+([^\\r\\n]+)$",
+    "replacement": "$1 向 $2 发射了手雷"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+launched a grenade$",
+    "replacement": "$1 发射了手雷"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+sealed a hostile entry point(?:\\s+([^\\r\\n]+))?$",
+    "replacement": "$1 封印了一处敌方入口"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+disabled a turret(?:\\s+([^\\r\\n]+))?$",
+    "replacement": "$1 关闭了一座炮塔"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+took cover$",
+    "replacement": "$1 进入了掩体"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+stood up$",
+    "replacement": "$1 起身离开掩体"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+breached(?:\\s+([^\\r\\n]+))?$",
+    "replacement": "$1 破门而入"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+moved$",
+    "replacement": "$1 移动了"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+repositioned$",
+    "replacement": "$1 调整了位置"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+acted$",
+    "replacement": "$1 行动了"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+bit(?:\\s+on)?\\s+([^\\r\\n]+)$",
+    "replacement": "$1 撕咬了 $2"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+bit$",
+    "replacement": "$1 发动了撕咬"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+shot\\s+([^\\r\\n]+)$",
+    "replacement": "$1 射击了 $2"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+shot$",
+    "replacement": "$1 开火射击"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+zapped\\s+([^\\r\\n]+)$",
+    "replacement": "$1 电击了 $2"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+zapped$",
+    "replacement": "$1 发动了电击"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+bludgeoned\\s+([^\\r\\n]+)$",
+    "replacement": "$1 重击了 $2"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+bludgeoned$",
+    "replacement": "$1 发动了重击"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+slammed\\s+([^\\r\\n]+)$",
+    "replacement": "$1 猛撞了 $2"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+slammed$",
+    "replacement": "$1 发动了猛撞"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+healed\\s+([^\\r\\n]+)$",
+    "replacement": "$1 治疗了 $2"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+used\\s+([^\\r\\n]+?)\\s+on\\s+([^\\r\\n]+)$",
+    "replacement": "$1 对 $3 使用了 $2"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+used\\s+([^\\r\\n]+)$",
+    "replacement": "$1 使用了 $2"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Castle$",
+    "replacement": "$1·卡斯尔"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Chance$",
+    "replacement": "$1·钱斯"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Cherry$",
+    "replacement": "$1·切里"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Comfort$",
+    "replacement": "$1·康福特"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Concept$",
+    "replacement": "$1·康塞普特"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Craze$",
+    "replacement": "$1·克雷兹"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Crisis$",
+    "replacement": "$1·克里西斯"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Cuba$",
+    "replacement": "$1·古巴"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Dialect$",
+    "replacement": "$1·戴莱克特"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Dust$",
+    "replacement": "$1·达斯特"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Elm$",
+    "replacement": "$1·埃尔姆"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Fairplay$",
+    "replacement": "$1·费尔普莱"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Fiasco$",
+    "replacement": "$1·菲亚斯科"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Forest$",
+    "replacement": "$1·福雷斯特"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Fox$",
+    "replacement": "$1·福克斯"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Fury$",
+    "replacement": "$1·弗瑞"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Gardener$",
+    "replacement": "$1·加德纳"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Glass$",
+    "replacement": "$1·格拉斯"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Grounder$",
+    "replacement": "$1·格朗德"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Horizon$",
+    "replacement": "$1·霍赖曾"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Justice$",
+    "replacement": "$1·贾斯蒂斯"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Love$",
+    "replacement": "$1·洛夫"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Manifold$",
+    "replacement": "$1·曼尼福尔德"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Marble$",
+    "replacement": "$1·马布尔"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Meridian$",
+    "replacement": "$1·梅里迪安"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Moon$",
+    "replacement": "$1·穆恩"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Necessity$",
+    "replacement": "$1·内塞西蒂"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Nightly$",
+    "replacement": "$1·奈特利"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Nocturn$",
+    "replacement": "$1·诺克图恩"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Orchard$",
+    "replacement": "$1·奥查德"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Parabola$",
+    "replacement": "$1·帕拉博拉"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Phase$",
+    "replacement": "$1·菲斯"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Plaza$",
+    "replacement": "$1·普拉萨"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Prince$",
+    "replacement": "$1·普林斯"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Prophecy$",
+    "replacement": "$1·普罗菲西"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Psalm$",
+    "replacement": "$1·萨姆"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Roma$",
+    "replacement": "$1·罗马"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Salt$",
+    "replacement": "$1·索尔特"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Stillness$",
+    "replacement": "$1·斯蒂尔内斯"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Stone$",
+    "replacement": "$1·斯通"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Truth$",
+    "replacement": "$1·特鲁斯"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Vine$",
+    "replacement": "$1·瓦因"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Vision$",
+    "replacement": "$1·维申"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+Warding$",
+    "replacement": "$1·沃丁"
+  },
+  {
+    "pattern": "^(?i)(Mafia Sprig|Mafia Shrublord|Mafia Great Oak|Reactor Officer|Tracker|Grenadier|Chapel Cleanser|Chapel Absolver|Chapel Shepherd|Chapel Riot Priest|Chapel Tracker|Reactor Chaser|RPD Enforcer|Reactor Neutraliser|Cover Tracker|Reactor Drone Operator|Reactor Mana Shield|Reactor Twitch Tracker|RPD Sharpshooter|Reactor Heavy Gunner|Reactor Medic|Reactor Sniper|Barrier Drone Operator|Reactor Shotgunner|Reactor Superheavy|Reactor Tracker|RPD Tracker|Medil Militia)\\s+(?!moved$|breached$|vanished$|shot$|bit$|acted$|zapped$|bludgeoned$|slammed$|exploded$|destroyed$)([A-Za-z][A-Za-z'’-]*)$",
+    "replacement": "$1·$2"
+  },
+  {
+    "pattern": "^([^\\r\\n]+?)\\s+\\(([^\\r\\n()]+)\\)$",
+    "replacement": "$1（$2）"
   }
 ]

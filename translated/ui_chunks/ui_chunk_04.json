@@ -9,7 +9,7 @@
   "<color=#FF5100>Enemies attack!</color> \nIf none have valid plans, \nwe skip this phase\n\nyou can't take further actions, <color=green>but you can still rewind</color>": "<color=#FF5100>敌人攻击！</color>\n若均无有效行动计划，\n则跳过此阶段\n\n你无法再行动，<color=green>但仍可回溯</color>",
   "Warlock": "术士",
   "Progress 10%": "进度 10%",
-  "Enemies <color=#5ACDFB>move</color> and \nmake new plans\n\nthey <color=#5ACDFB>do not attack</color> yet\n\n<color=#FF5100>You can no longer\nrewind this turn</color>": "敌人<color=#5ACDFB>移动</color>并\n制定新计划\n\n此时暂<color=#5ACDFB>不会攻击</color>\n\n<color=#FF5100>本回合你已无法\n继续回溯</color>",
+  "Enemies <color=#5ACDFB>move</color> and \nmake new plans\n\nthey <color=#5ACDFB>do not attack</color> yet\n\n<color=#FF5100>You can no longer\nrewind this turn</color>": "敌人<color=#5ACDFB>移动</color>并制定新计划\n\n此时暂<color=#5ACDFB>不会攻击</color>\n\n<color=#FF5100>本回合已无法再回溯</color>",
   "Ability description goes here! Lets try an example with 2 lines": "技能描述显示在此！试试两行文本的示例",
   "Chasers": "追猎者",
   "LIKED": "喜欢",

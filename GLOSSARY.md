@@ -104,6 +104,8 @@
 - Superheavy -> 超重甲兵
 - Riot Block -> 防暴盾块
 - Turret -> 炮塔
+- Extractor -> 萃取者
+- Mafia Sprig / Mafia Shrublord / Mafia Great Oak -> 黑帮小枝喽啰 / 黑帮灌木领主 / 黑帮巨橡
 - Neutraliser Field -> 中和力场
 - Craft Coffin -> 工艺棺材
 - Stun Coffin -> 眩晕棺
@@ -152,6 +154,10 @@
 - Developer Commentary -> 开发者解说
 - Left Click / Right Click / Middle Click -> 左键 / 右键 / 中键（统一不用“左键点击”）
 - selects / deselects / issues orders -> 选择 / 取消选择 / 下达指令
+- Use Laptop / Opens security doors. -> 使用笔记本电脑 / 打开安全门。
+- Time / Fast! / Turns / Hostiles Unconscious / Defenestrations / Reinforcements Blocked / Clean! / Efficient! -> 用时 / 神速！ / 回合数 / 敌方已昏迷 / 窗杀数 / 已阻挡增援 / 干净利落！ / 高效！
+- [move on] -> [继续]
+- : done / : N left -> ：完成 / ：剩余 N
 
 ## 二、 角色口吻与译风指南 (Voice & Tone)
 

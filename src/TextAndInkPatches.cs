@@ -35,6 +35,11 @@ namespace TBWSimplifiedChinese
         private static readonly FieldInfo WbwEventualTextField = typeof(WordByWordText).GetField("eventualText", BindingFlags.Instance | BindingFlags.NonPublic);
         private static readonly FieldInfo WbwLinebreakField = typeof(WordByWordText).GetField("linebreakPlaceholder", BindingFlags.Instance | BindingFlags.NonPublic);
 
+        private static readonly FieldInfo UguiSubTextObjectsField = typeof(TextMeshProUGUI).GetField("m_subTextObjects", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo Tmp3dSubTextObjectsField = typeof(TextMeshPro).GetField("m_subTextObjects", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo SubMeshUiTextComponentField = typeof(TMP_SubMeshUI).GetField("m_TextComponent", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo SubMesh3dTextComponentField = typeof(TMP_SubMesh).GetField("m_TextComponent", BindingFlags.Instance | BindingFlags.NonPublic);
+
         // Reflection fields for ConversationManager
         private static readonly FieldInfo CmDialogJsonField = typeof(ConversationManager).GetField("dialogJSON", BindingFlags.Instance | BindingFlags.NonPublic);
         private static readonly FieldInfo CmDialogFileNameField = typeof(ConversationManager).GetField("dialogFileName", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -321,6 +326,11 @@ namespace TBWSimplifiedChinese
             {
                 sourceText = TranslationManager.Translate(sourceText);
             }
+            else
+            {
+                string orig = TranslationManager.GetOriginal(__instance);
+                if (orig != null) sourceText = orig;
+            }
         }
 
         [HarmonyPatch(typeof(TMP_Text), "SetText", new Type[] { typeof(string), typeof(float), typeof(float), typeof(float), typeof(float), typeof(float), typeof(float), typeof(float), typeof(float) })]
@@ -328,6 +338,8 @@ namespace TBWSimplifiedChinese
         private static void PrefixTmpSetTextFormat(TMP_Text __instance, ref string sourceText)
         {
             if (TranslationManager.SuppressHook || __instance == null || sourceText == null) return;
+            if (sourceText.Contains("<alpha=#00>")) return;
+
             TranslationManager.RememberOriginal(__instance, sourceText);
             if (__instance.font != null)
             {
@@ -337,6 +349,25 @@ namespace TBWSimplifiedChinese
             {
                 sourceText = TranslationManager.Translate(sourceText);
             }
+            else
+            {
+                string orig = TranslationManager.GetOriginal(__instance);
+                if (orig != null) sourceText = orig;
+            }
+        }
+
+        [HarmonyPatch(typeof(TextMeshProUGUI), "Awake")]
+        [HarmonyPostfix]
+        private static void PostfixTmpUguiAwake(TextMeshProUGUI __instance)
+        {
+            SanitizeSubMeshArray<TMP_SubMeshUI>(__instance, UguiSubTextObjectsField, SubMeshUiTextComponentField);
+        }
+
+        [HarmonyPatch(typeof(TextMeshProUGUI), "OnEnable")]
+        [HarmonyPrefix]
+        private static void PrefixTmpUguiOnEnable(TextMeshProUGUI __instance)
+        {
+            SanitizeSubMeshArray<TMP_SubMeshUI>(__instance, UguiSubTextObjectsField, SubMeshUiTextComponentField);
         }
 
         [HarmonyPatch(typeof(TextMeshProUGUI), "OnEnable")]
@@ -346,6 +377,20 @@ namespace TBWSimplifiedChinese
             if (__instance == null) return;
             if (__instance.font != null) FontPatch.AttachFallbackToFont(__instance.font);
             RefreshTmpText(__instance);
+        }
+
+        [HarmonyPatch(typeof(TextMeshPro), "Awake")]
+        [HarmonyPostfix]
+        private static void PostfixTmpWorldAwake(TextMeshPro __instance)
+        {
+            SanitizeSubMeshArray<TMP_SubMesh>(__instance, Tmp3dSubTextObjectsField, SubMesh3dTextComponentField);
+        }
+
+        [HarmonyPatch(typeof(TextMeshPro), "OnEnable")]
+        [HarmonyPrefix]
+        private static void PrefixTmpWorldOnEnable(TextMeshPro __instance)
+        {
+            SanitizeSubMeshArray<TMP_SubMesh>(__instance, Tmp3dSubTextObjectsField, SubMesh3dTextComponentField);
         }
 
         [HarmonyPatch(typeof(TextMeshPro), "OnEnable")]
@@ -399,8 +444,14 @@ namespace TBWSimplifiedChinese
         public static void RefreshTmpText(TMP_Text tmp)
         {
             if (tmp == null) return;
+            bool strippedForeignSubMesh = SanitizeSubTextObjectsAny(tmp);
+
             string cur = tmp.text;
-            if (string.IsNullOrEmpty(cur) || cur.Contains("<alpha=#00>")) return;
+            if (string.IsNullOrEmpty(cur) || cur.Contains("<alpha=#00>"))
+            {
+                if (strippedForeignSubMesh) tmp.ForceMeshUpdate(true, true);
+                return;
+            }
 
             TranslationManager.RememberOriginal(tmp, cur);
 
@@ -420,6 +471,10 @@ namespace TBWSimplifiedChinese
                 TranslationManager.SuppressHook = true;
                 try { tmp.text = target; }
                 finally { TranslationManager.SuppressHook = false; }
+            }
+            else if (strippedForeignSubMesh)
+            {
+                tmp.ForceMeshUpdate(true, true);
             }
         }
 
@@ -457,6 +512,61 @@ namespace TBWSimplifiedChinese
         // ------------------------------------------------------------------
         // HELPERS
         // ------------------------------------------------------------------
+        private static bool SanitizeSubTextObjectsAny(TMP_Text tmp)
+        {
+            TextMeshProUGUI ugui = tmp as TextMeshProUGUI;
+            if (ugui != null) return SanitizeSubMeshArray<TMP_SubMeshUI>(ugui, UguiSubTextObjectsField, SubMeshUiTextComponentField);
+            TextMeshPro world = tmp as TextMeshPro;
+            if (world != null) return SanitizeSubMeshArray<TMP_SubMesh>(world, Tmp3dSubTextObjectsField, SubMesh3dTextComponentField);
+            return false;
+        }
+
+        private static bool SanitizeSubMeshArray<TSub>(TMP_Text owner, FieldInfo subArrayField, FieldInfo subOwnerField) where TSub : Component
+        {
+            if (owner == null || subArrayField == null) return false;
+            TSub[] subs = subArrayField.GetValue(owner) as TSub[];
+            if (subs == null || subs.Length <= 1) return false;
+
+            Transform ownerTransform = owner.transform;
+            bool hasForeign = false;
+            for (int i = 1; i < subs.Length; i++)
+            {
+                if (subs[i] != null && !IsOwnedSubMesh(subs[i], owner, ownerTransform, subOwnerField))
+                {
+                    hasForeign = true;
+                    break;
+                }
+            }
+            if (!hasForeign) return false;
+
+            int writeIdx = 1;
+            for (int i = 1; i < subs.Length; i++)
+            {
+                TSub sub = subs[i];
+                if (IsOwnedSubMesh(sub, owner, ownerTransform, subOwnerField))
+                {
+                    subs[writeIdx++] = sub;
+                }
+            }
+            while (writeIdx < subs.Length)
+            {
+                subs[writeIdx++] = null;
+            }
+            owner.havePropertiesChanged = true;
+            return true;
+        }
+
+        private static bool IsOwnedSubMesh<TSub>(TSub sub, TMP_Text owner, Transform ownerTransform, FieldInfo subOwnerField) where TSub : Component
+        {
+            if (sub == null || sub.transform.parent != ownerTransform) return false;
+            if (subOwnerField != null)
+            {
+                object recorded = subOwnerField.GetValue(sub);
+                if (recorded != null && !object.ReferenceEquals(recorded, owner)) return false;
+            }
+            return true;
+        }
+
         private static void SetCjkFlag(object key, bool val)
         {
             if (key == null) return;

@@ -33,9 +33,17 @@ namespace TBWSimplifiedChinese
         private static readonly Dictionary<FontRole, TMP_FontAsset> _roleBaseTmpFonts = new Dictionary<FontRole, TMP_FontAsset>();
         private static readonly Dictionary<FontRole, string> _roleLoadedPaths = new Dictionary<FontRole, string>();
         private static readonly Dictionary<string, TMP_FontAsset> _styledVariants = new Dictionary<string, TMP_FontAsset>(StringComparer.Ordinal);
+        private static readonly Dictionary<int, FontRole> _fontAssetRoles = new Dictionary<int, FontRole>();
+        private static readonly Dictionary<int, FontRole> _atlasTextureRoles = new Dictionary<int, FontRole>();
         private static readonly HashSet<int> _patchedFontIds = new HashSet<int>();
 
-        private const string TestCharset = "简体中文测试战术破门巫师队设置继续新游戏紧握之拳圣堂，。“”！？：；——";
+        // 72pt + 8px padding (GradientScale=9) in a 2048x2048 dynamic SDFAA atlas matches TBW's baked fonts
+        // (65-80pt) while giving thin Fangsong horizontal strokes and dense CJK radicals clean SDF gradients.
+        private const int DynamicAtlasPointSize = 72;
+        private const int DynamicAtlasPadding = 8;
+        private const int DynamicAtlasSize = 2048;
+
+        private const string TestCharset = "简体中文测试战术破门巫师队设置继续新游戏紧握之拳圣堂已肃清第区域啰瘆蹚，。“”！？：；——";
 
         private static readonly FieldInfo AssignerTextMeshField =
             typeof(TextMeshFontAssigner).GetField("textMesh", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
@@ -63,6 +71,7 @@ namespace TBWSimplifiedChinese
             _initialized = true;
 
             PatchFontEngineIfNeeded(harmony);
+            PatchTmpMaterialAndAtlasHooks(harmony);
             CreateChineseFonts();
             EnsureChineseFallbackFonts();
         }
@@ -83,8 +92,31 @@ namespace TBWSimplifiedChinese
             {
                 case FontRole.HeavyDisplay: return 1.00f;
                 case FontRole.BoldUI: return 1.00f;
-                case FontRole.Typewriter: return 1.04f;
+                case FontRole.Typewriter: return 1.08f;
                 default: return 1.00f;
+            }
+        }
+
+        private static float GetBoldStyleForRole(FontRole role)
+        {
+            switch (role)
+            {
+                case FontRole.HeavyDisplay: return 0.04f;
+                case FontRole.BoldUI: return 0.04f;
+                case FontRole.Typewriter: return 0.24f;
+                default: return 0.22f;
+            }
+        }
+
+        private static float GetBoldSpacingForRole(FontRole role)
+        {
+            switch (role)
+            {
+                case FontRole.HeavyDisplay:
+                case FontRole.BoldUI:
+                    return 2.0f;
+                default:
+                    return 3.0f;
             }
         }
 
@@ -201,6 +233,35 @@ namespace TBWSimplifiedChinese
             }
         }
 
+        private static void PatchTmpMaterialAndAtlasHooks(Harmony harmony)
+        {
+            try
+            {
+                MethodInfo setupAtlas = typeof(TMP_FontAsset).GetMethod("SetupNewAtlasTexture", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+                if (setupAtlas != null)
+                {
+                    harmony.Patch(setupAtlas, null, new HarmonyMethod(typeof(FontPatch).GetMethod("PostfixSetupNewAtlasTexture", BindingFlags.Static | BindingFlags.NonPublic)));
+                }
+
+                Type mmType = typeof(TMP_MaterialManager);
+                MethodInfo fb2 = mmType.GetMethod("GetFallbackMaterial", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null, new Type[] { typeof(Material), typeof(Material) }, null);
+                if (fb2 != null)
+                {
+                    harmony.Patch(fb2, null, new HarmonyMethod(typeof(FontPatch).GetMethod("PostfixGetFallbackMaterial2", BindingFlags.Static | BindingFlags.NonPublic)));
+                }
+
+                MethodInfo fb3 = mmType.GetMethod("GetFallbackMaterial", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null, new Type[] { typeof(TMP_FontAsset), typeof(Material), typeof(int) }, null);
+                if (fb3 != null)
+                {
+                    harmony.Patch(fb3, null, new HarmonyMethod(typeof(FontPatch).GetMethod("PostfixGetFallbackMaterial3", BindingFlags.Static | BindingFlags.NonPublic)));
+                }
+            }
+            catch (Exception ex)
+            {
+                if (_log != null) _log.LogWarning("TMP atlas/material hook warning: " + ex.Message);
+            }
+        }
+
         private static bool PrefixLoadFontFace1(Font font, ref FontEngineError __result)
         {
             string path;
@@ -232,6 +293,49 @@ namespace TBWSimplifiedChinese
                 return false;
             }
             return true;
+        }
+
+        private static void PostfixSetupNewAtlasTexture(TMP_FontAsset __instance)
+        {
+            if (__instance == null) return;
+            FontRole role;
+            if (_fontAssetRoles.TryGetValue(__instance.GetInstanceID(), out role))
+            {
+                RegisterAndConfigureAtlasTextures(__instance, role);
+            }
+        }
+
+        private static void PostfixGetFallbackMaterial2(Material sourceMaterial, Material targetMaterial, ref Material __result)
+        {
+            if (__result == null || targetMaterial == null) return;
+            FontRole role;
+            if (TryGetRoleFromMaterial(targetMaterial, out role))
+            {
+                TuneMaterialForRole(__result, role);
+            }
+        }
+
+        private static void PostfixGetFallbackMaterial3(TMP_FontAsset fontAsset, Material sourceMaterial, int atlasIndex, ref Material __result)
+        {
+            if (__result == null || fontAsset == null) return;
+            FontRole role;
+            if (_fontAssetRoles.TryGetValue(fontAsset.GetInstanceID(), out role))
+            {
+                if (fontAsset.material != null)
+                {
+                    CopyAtlasShaderMetrics(fontAsset.material, __result);
+                }
+                TuneMaterialForRole(__result, role);
+            }
+        }
+
+        private static bool TryGetRoleFromMaterial(Material mat, out FontRole role)
+        {
+            role = FontRole.TacticalSans;
+            if (mat == null || !mat.HasProperty("_MainTex")) return false;
+            Texture tex = mat.GetTexture("_MainTex");
+            if (tex == null) return false;
+            return _atlasTextureRoles.TryGetValue(tex.GetInstanceID(), out role);
         }
 
         private static void CreateChineseFonts()
@@ -304,19 +408,21 @@ namespace TBWSimplifiedChinese
             // Final OS dynamic font fallback
             try
             {
-                Font fOs = Font.CreateDynamicFontFromOSFont(GetOsFontNames(role), 54);
+                Font fOs = Font.CreateDynamicFontFromOSFont(GetOsFontNames(role), DynamicAtlasPointSize);
                 if (fOs != null)
                 {
                     fOs.hideFlags = HideFlags.HideAndDontSave;
-                    TMP_FontAsset candAsset = TryBuildDynamicTmpFont(fOs, "TBW_" + role + "_OS", scale);
+                    TMP_FontAsset candAsset = TryBuildDynamicTmpFont(fOs, role, "TBW_" + role + "_OS", scale);
                     if (TestChineseFontAsset(candAsset, role + " OS dynamic"))
                     {
+                        RegisterAndConfigureAtlasTextures(candAsset, role);
                         _roleSourceFonts[role] = fOs;
                         _roleBaseTmpFonts[role] = candAsset;
                         _roleLoadedPaths[role] = "<OS:" + fOs.name + ">";
                     }
                     else if (candAsset != null)
                     {
+                        UnregisterFontAsset(candAsset);
                         UnityEngine.Object.Destroy(candAsset);
                     }
                 }
@@ -339,16 +445,21 @@ namespace TBWSimplifiedChinese
                 {
                     f1.hideFlags = HideFlags.HideAndDontSave;
                     _sentinelPaths[f1] = path;
-                    TMP_FontAsset cand1 = TryBuildDynamicTmpFont(f1, "TBW_" + role + "_T1", scale);
+                    TMP_FontAsset cand1 = TryBuildDynamicTmpFont(f1, role, "TBW_" + role + "_T1", scale);
                     if (TestChineseFontAsset(cand1, role + " Tier1 (" + Path.GetFileName(path) + ")"))
                     {
+                        RegisterAndConfigureAtlasTextures(cand1, role);
                         _roleSourceFonts[role] = f1;
                         _roleBaseTmpFonts[role] = cand1;
                         _roleLoadedPaths[role] = path;
                         return true;
                     }
                     _sentinelPaths.Remove(f1);
-                    if (cand1 != null) UnityEngine.Object.Destroy(cand1);
+                    if (cand1 != null)
+                    {
+                        UnregisterFontAsset(cand1);
+                        UnityEngine.Object.Destroy(cand1);
+                    }
                     UnityEngine.Object.Destroy(f1);
                 }
             }
@@ -360,21 +471,26 @@ namespace TBWSimplifiedChinese
             // Tier 2: Sentinel OS Font redirected via Harmony FontEngine.LoadFontFace(path, pointSize)
             try
             {
-                Font f2 = Font.CreateDynamicFontFromOSFont(GetOsFontNames(role), 54);
+                Font f2 = Font.CreateDynamicFontFromOSFont(GetOsFontNames(role), DynamicAtlasPointSize);
                 if (f2 != null)
                 {
                     f2.hideFlags = HideFlags.HideAndDontSave;
                     _sentinelPaths[f2] = path;
-                    TMP_FontAsset cand2 = TryBuildDynamicTmpFont(f2, "TBW_" + role + "_T2", scale);
+                    TMP_FontAsset cand2 = TryBuildDynamicTmpFont(f2, role, "TBW_" + role + "_T2", scale);
                     if (TestChineseFontAsset(cand2, role + " Tier2 (" + Path.GetFileName(path) + ")"))
                     {
+                        RegisterAndConfigureAtlasTextures(cand2, role);
                         _roleSourceFonts[role] = f2;
                         _roleBaseTmpFonts[role] = cand2;
                         _roleLoadedPaths[role] = path;
                         return true;
                     }
                     _sentinelPaths.Remove(f2);
-                    if (cand2 != null) UnityEngine.Object.Destroy(cand2);
+                    if (cand2 != null)
+                    {
+                        UnregisterFontAsset(cand2);
+                        UnityEngine.Object.Destroy(cand2);
+                    }
                     UnityEngine.Object.Destroy(f2);
                 }
             }
@@ -386,28 +502,55 @@ namespace TBWSimplifiedChinese
             return false;
         }
 
-        private static TMP_FontAsset TryBuildDynamicTmpFont(Font sourceFont, string name, float scaleMultiplier)
+        private static TMP_FontAsset TryBuildDynamicTmpFont(Font sourceFont, FontRole role, string name, float scaleMultiplier)
         {
             if (sourceFont == null) return null;
             TMP_FontAsset fontAsset = TMP_FontAsset.CreateFontAsset(
                 sourceFont,
-                54,
-                6,
+                DynamicAtlasPointSize,
+                DynamicAtlasPadding,
                 GlyphRenderMode.SDFAA,
-                1024,
-                1024,
+                DynamicAtlasSize,
+                DynamicAtlasSize,
                 AtlasPopulationMode.Dynamic,
                 true
             );
             if (fontAsset == null) return null;
 
             fontAsset.name = name;
-            ApplyHideFlags(fontAsset);
+            fontAsset.normalStyle = 0f;
+            fontAsset.boldStyle = GetBoldStyleForRole(role);
+            fontAsset.boldSpacing = GetBoldSpacingForRole(role);
+
             if (Mathf.Abs(scaleMultiplier - 1.0f) > 0.001f)
             {
                 ApplyFaceInfoScale(fontAsset, scaleMultiplier);
             }
+
+            _fontAssetRoles[fontAsset.GetInstanceID()] = role;
+            ApplyHideFlags(fontAsset);
+            RegisterAndConfigureAtlasTextures(fontAsset, role);
+            if (fontAsset.material != null)
+            {
+                TuneMaterialForRole(fontAsset.material, role);
+            }
             return fontAsset;
+        }
+
+        private static void UnregisterFontAsset(TMP_FontAsset fontAsset)
+        {
+            if (fontAsset == null) return;
+            _fontAssetRoles.Remove(fontAsset.GetInstanceID());
+            if (fontAsset.atlasTextures != null)
+            {
+                for (int i = 0; i < fontAsset.atlasTextures.Length; i++)
+                {
+                    if (fontAsset.atlasTextures[i] != null)
+                    {
+                        _atlasTextureRoles.Remove(fontAsset.atlasTextures[i].GetInstanceID());
+                    }
+                }
+            }
         }
 
         private static void ApplyFaceInfoScale(TMP_FontAsset fontAsset, float scaleMult)
@@ -436,6 +579,97 @@ namespace TBWSimplifiedChinese
                         fontAsset.atlasTextures[i].hideFlags = HideFlags.HideAndDontSave;
                     }
                 }
+            }
+        }
+
+        private static void RegisterAndConfigureAtlasTextures(TMP_FontAsset fontAsset, FontRole role)
+        {
+            if (fontAsset == null || fontAsset.atlasTextures == null) return;
+            for (int i = 0; i < fontAsset.atlasTextures.Length; i++)
+            {
+                Texture2D tex = fontAsset.atlasTextures[i];
+                if (tex == null) continue;
+                tex.hideFlags = HideFlags.HideAndDontSave;
+                tex.filterMode = FilterMode.Bilinear;
+                tex.wrapMode = TextureWrapMode.Clamp;
+                tex.anisoLevel = 4;
+                _atlasTextureRoles[tex.GetInstanceID()] = role;
+            }
+        }
+
+        private static void CopyAtlasShaderMetrics(Material src, Material dst)
+        {
+            if (src == null || dst == null) return;
+            CopyFloat(src, dst, "_GradientScale");
+            CopyFloat(src, dst, "_TextureWidth");
+            CopyFloat(src, dst, "_TextureHeight");
+            CopyFloat(src, dst, "_WeightNormal");
+            CopyFloat(src, dst, "_WeightBold");
+        }
+
+        private static void TuneMaterialForRole(Material mat, FontRole role)
+        {
+            if (mat == null) return;
+
+            // Keep bold dilation modest so <b> / FontStyles.Bold never plugs CJK strokes.
+            if (mat.HasProperty("_WeightNormal")) mat.SetFloat("_WeightNormal", 0f);
+            if (mat.HasProperty("_WeightBold")) mat.SetFloat("_WeightBold", GetBoldStyleForRole(role));
+
+            // Keep host preset dilations inside CJK-safe bounds:
+            // - Typewriter (ZhuqueFangsong) needs a small positive floor (+0.025) so -0.09/-0.22 host presets
+            //   never erode thin Fangsong horizontal hairlines into stair-stepped pixels.
+            // - HeavyDisplay & BoldUI must stay near 0 dilate so +0.24 host presets (The Bold Font Shadowed)
+            //   and heavy display headlines never collapse internal counters into blobs.
+            if (mat.HasProperty("_FaceDilate"))
+            {
+                float d = mat.GetFloat("_FaceDilate");
+                float minD;
+                float maxD;
+                switch (role)
+                {
+                    case FontRole.Typewriter:
+                        minD = 0.025f;
+                        maxD = 0.045f;
+                        break;
+                    case FontRole.HeavyDisplay:
+                        minD = -0.02f;
+                        maxD = 0.02f;
+                        break;
+                    case FontRole.BoldUI:
+                        minD = -0.02f;
+                        maxD = 0.03f;
+                        break;
+                    default:
+                        minD = -0.01f;
+                        maxD = 0.03f;
+                        break;
+                }
+                float clamped = Mathf.Clamp(d, minD, maxD);
+                if (Mathf.Abs(clamped - d) > 0.0001f)
+                {
+                    mat.SetFloat("_FaceDilate", clamped);
+                }
+            }
+
+            if (mat.HasProperty("_Sharpness"))
+            {
+                float s = mat.GetFloat("_Sharpness");
+                if (s > 0f) mat.SetFloat("_Sharpness", 0f);
+            }
+
+            if (mat.IsKeywordEnabled("UNDERLAY_ON") && mat.HasProperty("_UnderlayDilate"))
+            {
+                float ud = mat.GetFloat("_UnderlayDilate");
+                float maxUd = (role == FontRole.Typewriter) ? 0.50f : 0.55f;
+                if (ud > maxUd) mat.SetFloat("_UnderlayDilate", maxUd);
+            }
+
+            if (mat.HasProperty("_OutlineWidth") &&
+                (mat.IsKeywordEnabled("OUTLINE_ON") || mat.GetFloat("_OutlineWidth") > 0.001f))
+            {
+                float ow = mat.GetFloat("_OutlineWidth");
+                float maxOw = (role == FontRole.TacticalSans) ? 0.14f : 0.12f;
+                if (ow > maxOw) mat.SetFloat("_OutlineWidth", maxOw);
             }
         }
 
@@ -505,6 +739,7 @@ namespace TBWSimplifiedChinese
         private static bool IsOurGeneratedFont(TMP_FontAsset fontAsset)
         {
             if (fontAsset == null) return true;
+            if (_fontAssetRoles.ContainsKey(fontAsset.GetInstanceID())) return true;
             foreach (TMP_FontAsset v in _roleBaseTmpFonts.Values)
             {
                 if (v == fontAsset) return true;
@@ -555,6 +790,10 @@ namespace TBWSimplifiedChinese
         {
             if (src == null || dst == null) return;
 
+            CopyFloat(src, dst, "_FaceDilate");
+            CopyFloat(src, dst, "_Sharpness");
+            CopyFloat(src, dst, "_PerspectiveFilter");
+
             if (src.IsKeywordEnabled("UNDERLAY_ON"))
             {
                 dst.EnableKeyword("UNDERLAY_ON");
@@ -570,6 +809,7 @@ namespace TBWSimplifiedChinese
                 dst.EnableKeyword("OUTLINE_ON");
                 CopyColor(src, dst, "_OutlineColor");
                 CopyFloat(src, dst, "_OutlineWidth");
+                CopyFloat(src, dst, "_OutlineSoftness");
             }
             if (src.IsKeywordEnabled("GLOW_ON"))
             {
@@ -600,6 +840,14 @@ namespace TBWSimplifiedChinese
                 return null;
             }
 
+            // When TMP_Settings.matchMaterialPreset is enabled (default in TBW), TMP automatically creates and
+            // caches per-preset fallback materials via TMP_MaterialManager.GetFallbackMaterial (tuned in our postfix),
+            // allowing all styled host fonts to share a single high-resolution dynamic atlas per role.
+            if (TMP_Settings.matchMaterialPreset)
+            {
+                return baseAsset;
+            }
+
             string styleKey = BuildMaterialStyleKey(hostMaterial);
             if (string.IsNullOrEmpty(styleKey))
             {
@@ -621,6 +869,7 @@ namespace TBWSimplifiedChinese
 
             variant = TryBuildDynamicTmpFont(
                 sourceFont,
+                role,
                 "TBW_" + role + "_Styled_" + _styledVariants.Count,
                 GetDefaultScaleForRole(role)
             );
@@ -629,6 +878,7 @@ namespace TBWSimplifiedChinese
             if (variant.material != null)
             {
                 CopyEffectProperties(hostMaterial, variant.material);
+                TuneMaterialForRole(variant.material, role);
                 variant.material.hideFlags = HideFlags.HideAndDontSave;
             }
             ApplyHideFlags(variant);
@@ -712,8 +962,8 @@ namespace TBWSimplifiedChinese
                 _patchedFontIds.Add(id);
                 if (_log != null)
                 {
-                    _log.LogInfo(string.Format("Attached fallback [{0}] -> {1} (styled={2})",
-                        fontAsset.name, primaryRole, !string.IsNullOrEmpty(BuildMaterialStyleKey(fontAsset.material))));
+                    _log.LogInfo(string.Format("Attached fallback [{0}] -> {1} (styled={2}, matchPreset={3})",
+                        fontAsset.name, primaryRole, !string.IsNullOrEmpty(BuildMaterialStyleKey(fontAsset.material)), TMP_Settings.matchMaterialPreset));
                 }
             }
         }

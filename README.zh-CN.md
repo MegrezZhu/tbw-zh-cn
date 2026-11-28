@@ -8,12 +8,14 @@
 
 - **主菜单（`BoldUI` 按钮字体 + `TacticalSans` CRT 终端字体）：**  
   ![主菜单预览](screenshots/main_menu.png)
-- **剧情对话 — 打字机字体（`对话字体：打字机` / 香萃打字机体 W35）：**  
+- **剧情对话 — 打字机字体（`对话字体：打字机` / 朱雀仿宋 Regular）：**  
   ![打字机对话预览](screenshots/dialogue_typewriter.png)
 - **剧情对话 — 普通字体（`对话字体：普通` / 更纱黑体 UI SC SemiBold）：**  
   ![普通对话预览](screenshots/dialogue_plain.png)
-- **战术战斗界面（`HeavyDisplay` 片头署名、技能栏、行动点与事件日志）：**  
+- **战术战斗界面（技能栏、消耗徽标、悬停提示与回合阶段引导）：**  
   ![战斗界面预览](screenshots/combat_hud.png)
+- **关卡通关结算界面（区域肃清标题、目标状态与统计面板）：**  
+  ![结算界面预览](screenshots/level_end.png)
 - **游戏设置（内置 `语言：简体中文` 与 `对话字体` 实时切换）：**  
   ![游戏设置预览](screenshots/gameplay_options.png)
 
@@ -21,15 +23,15 @@
 
 - **全量文本覆盖：**
   - **149 个 Ink 对话脚本**（共 `3,171` 条对白与选项片段），位于 `translations/ink/`
-  - **2,732 条静态界面、玩法、技能、专长、状态、教学与关卡词条**（含换行归一化共 `2,747` 个运行时键值），位于 `translations/strings.json`
-  - **443 条有序 `.NET` 正则规则**（支持深度受限的递归捕获组翻译），用于动态拼接的战斗 HUD、设置项与目标文本，位于 `translations/patterns.json`
+  - **3,004 条静态界面、玩法、技能、专长、状态、教学与关卡词条**（含换行归一化共 `3,019` 个运行时键值），位于 `translations/strings.json`
+  - **590 条有序 `.NET` 正则规则**（支持深度受限的递归捕获组翻译），用于动态拼接的战斗 HUD、悬停详情、事件日志、随机敌人名、设置项与目标文本，位于 `translations/patterns.json`
 - **按原版风格角色匹配的中文字体系统（`fonts/`）：**
-  - 内置 4 款采用 **SIL OFL 1.1** 协议的简体中文字体，与原版英文字体视觉角色一一对应，并渲染为 `54pt` `SDFAA` 动态多图集 `TMP_FontAsset`（同时保留 Windows 系统字体兜底，详情见 `fonts/LICENSE.txt`）：
-    - **粗体界面（`theboldfont*`）：** `tbw_ui_bold.otf` — *未来荧黑 紧缩体 ExtraBold (Glow Sans SC Condensed ExtraBold)*
-    - **重磅标题（`Archivo-Black*`）：** `tbw_display_heavy.otf` — *未来荧黑 紧缩体 Heavy (Glow Sans SC Condensed Heavy)*
-    - **打字机 / 档案文本（`atwriter*`、`Sitka*`）：** `tbw_typewriter.ttf` — *香萃打字机体 W35 (Xiangcui Dazijiti W35)*（`1.04x` 缩放）
-    - **战术无衬线与普通对话字体（`Bahnschrift*`、`OpenSansRegular`、`LiberationSans` 及全局后备）：** `tbw_tactical_sans.ttf` — *更纱黑体 UI SC SemiBold (Sarasa UI SC SemiBold)*
-  - 为带有投影、描边与发光效果的宿主材质自动镜像效果参数（`UNDERLAY_ON`、`OUTLINE_ON` / `_OutlineWidth`、`GLOW_ON`），支持游戏内 **`对话字体：打字机` ↔ `普通`** 实时切换，并兼容传统 `UnityEngine.UI.Text`。
+  - 内置 4 款采用 **SIL OFL 1.1** 协议的简体中文字体，与原版英文字体视觉角色一一对应，并渲染为 `72pt`（`8px` 边距）`SDFAA` 动态 `2048x2048` 多图集 `TMP_FontAsset`（同时保留 Windows 系统字体兜底，详情见 `fonts/LICENSE.txt`）：
+    - **粗体界面（`theboldfont*` / `The Bold Font*`）：** `tbw_ui_bold.otf` — *未来荧黑 紧缩体 Bold (Glow Sans SC Condensed Bold v0.93)*
+    - **重磅标题（`Archivo-Black*`）：** `tbw_display_heavy.otf` — *未来荧黑 常规体 Bold (Glow Sans SC Normal Bold v0.93)*
+    - **打字机 / 档案文本（`atwriter*`、`Sitka*`）：** `tbw_typewriter.ttf` — *朱雀仿宋技术预览版 Regular (Zhuque Fangsong Regular v0.212)*（`1.08x` 缩放）
+    - **战术无衬线与普通对话字体（`Bahnschrift*`、`OpenSansRegular`、`LiberationSans` 及全局后备）：** `tbw_tactical_sans.ttf` — *更纱黑体 UI SC SemiBold (Sarasa UI SC SemiBold v1.0.44)*
+  - 在动态图集分页与 `TMP_MaterialManager.GetFallbackMaterial` 回退材质中自动调整过滤采样（`FilterMode.Bilinear`、`anisoLevel = 4`）及各角色安全字重/膨胀上限（`_FaceDilate`、`_WeightBold`、`_Sharpness`、`UNDERLAY_ON`、`OUTLINE_ON`、`GLOW_ON`），支持游戏内 **`对话字体：打字机` ↔ `普通`** 实时切换，并兼容传统 `UnityEngine.UI.Text`。
 - **CJK 打字机逐字动画：** 针对 `SpeechBubble` 与 `WordByWordText` 实现中文 1–2 字节奏分词，避免在中文字符之间错误插入半角空格。
 - **游戏内语言切换与热键：** 在 **设置 → 游戏设置**（`GameplayOptionsPanel`）中新增原生 `语言：简体中文` / `Language: English` 切换按钮，并支持随时按 `F9` 实时切换中英文。
 
@@ -46,15 +48,16 @@ tbw-zh-cn/
 │   └── CONTRIBUTING.md          # 翻译校对与游戏更新后的维护指南
 ├── fonts/                       # 内置 SIL OFL 1.1 简体中文字体
 │   ├── LICENSE.txt              # 字体来源与 SIL OFL 1.1 许可全文
-│   ├── tbw_ui_bold.otf          # 未来荧黑 紧缩体 ExtraBold
-│   ├── tbw_display_heavy.otf    # 未来荧黑 紧缩体 Heavy
-│   ├── tbw_typewriter.ttf       # 香萃打字机体 W35
+│   ├── tbw_ui_bold.otf          # 未来荧黑 Condensed Bold
+│   ├── tbw_display_heavy.otf    # 未来荧黑 Normal Bold
+│   ├── tbw_typewriter.ttf       # 朱雀仿宋技术预览版 Regular
 │   └── tbw_tactical_sans.ttf    # 更纱黑体 UI SC SemiBold
 ├── screenshots/                 # 项目预览截图（1920x804 PNG）
 │   ├── main_menu.png
 │   ├── dialogue_typewriter.png
 │   ├── dialogue_plain.png
 │   ├── combat_hud.png
+│   ├── level_end.png
 │   └── gameplay_options.png
 ├── src/                         # C# 5.0 BepInEx/Harmony 插件源码
 │   ├── Plugin.cs

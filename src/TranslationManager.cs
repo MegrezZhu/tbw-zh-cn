@@ -35,15 +35,22 @@ namespace TBWSimplifiedChinese
         private static readonly object _logLock = new object();
         private static bool _untranslatedDirty;
 
-        private static readonly Regex _outerTagRegex = new Regex(@"^((?:<[^<>]+>\s*)+)(.*?)((?:\s*</[^<>]+>)+)$", RegexOptions.Compiled | RegexOptions.Singleline);
         private static readonly Regex _taggedLabelWithSpaceRegex = new Regex(@"^((?:<[^<>/]+>\s*)+)([^<>\r\n]+?)((?:\s*</[^<>]+>)+\s*<space=[^>]+>.*)$", RegexOptions.Compiled | RegexOptions.Singleline);
+        private static readonly Regex _leadingInlineTagRegex = new Regex(@"^((?:<(?:sprite|space|voffset|pos|indent|cspace|mspace)(?:\s+[^<>]*|=[^<>]*)?>\s*)+)(.+)$", RegexOptions.Compiled | RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        private static readonly Regex _moveOnSuffixRegex = new Regex(@"^(.+?)(\s+\[move on\])$", RegexOptions.Compiled | RegexOptions.Singleline);
+        private static readonly Regex _addendumDoneRegex = new Regex(@"^([^\r\n]+?):\s*done$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex _addendumLeftRegex = new Regex(@"^([^\r\n]+?):\s*(\d+)\s+left$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex _mixedCostPrefixRegex = new Regex(@"^(消耗|(?i)Costs)\s+([^\r\n]+)$", RegexOptions.Compiled);
+        private static readonly Regex _mixedGainPrefixRegex = new Regex(@"^(获得|(?i)Gain)\s+([^\r\n]+)$", RegexOptions.Compiled);
+        private static readonly Regex _statusVerbosePairRegex = new Regex(@"^<b><color=#([0-9A-Fa-f]+)>(.+?)</color></b>(\s+)<color=#([0-9A-Fa-f]+)>(.*?)</color>$", RegexOptions.Compiled | RegexOptions.Singleline);
+        private static readonly Regex _hexColorRegex = new Regex(@"^[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?$", RegexOptions.Compiled);
         private static readonly Regex _versionBuildRegex = new Regex(@"^20\d\d-\d\d-\d\d", RegexOptions.Compiled);
         private static readonly HashSet<string> _skipCaptureTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "white", "black", "red", "green", "blue", "orange", "yellow", "gray", "grey", "cyan", "magenta"
         };
 
-        private const int MaxLookupDepth = 2;
+        private const int MaxLookupDepth = 6;
 
         [ThreadStatic]
         public static bool SuppressHook;
@@ -198,77 +205,86 @@ namespace TBWSimplifiedChinese
             return false;
         }
 
+        private static bool HasAsciiLettersOutsideTags(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c == '<')
+                {
+                    int close = text.IndexOf('>', i + 1);
+                    if (close > i)
+                    {
+                        int nextOpen = text.IndexOf('<', i + 1);
+                        if (nextOpen < 0 || nextOpen > close)
+                        {
+                            i = close;
+                            continue;
+                        }
+                    }
+                }
+                if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private static bool ShouldSkipTranslation(string text)
         {
             if (string.IsNullOrEmpty(text)) return true;
             if (ContainsCjk(text)) return true;
             if (text.Contains("<alpha=#00>")) return true;
-
-            bool hasLetter = false;
-            for (int i = 0; i < text.Length; i++)
-            {
-                char c = text[i];
-                if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))
-                {
-                    hasLetter = true;
-                    break;
-                }
-            }
-            if (!hasLetter) return true;
-
-            string stripped = Regex.Replace(text, @"<[^<>]+>", "").Trim();
-            if (string.IsNullOrEmpty(stripped)) return true;
-            bool strippedHasLetter = false;
-            for (int i = 0; i < stripped.Length; i++)
-            {
-                char c = stripped[i];
-                if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))
-                {
-                    strippedHasLetter = true;
-                    break;
-                }
-            }
-            if (!strippedHasLetter) return true;
-
+            if (!HasAsciiLettersOutsideTags(text)) return true;
             return false;
         }
 
         public static string Translate(string input)
         {
-            if (!Plugin.IsChinese) return input;
-            if (ShouldSkipTranslation(input)) return input;
+            if (!Plugin.IsChinese || string.IsNullOrEmpty(input)) return input;
+            if (input.Contains("<alpha=#00>")) return input;
+            if (!HasAsciiLettersOutsideTags(input)) return input;
+
+            if (ContainsCjk(input))
+            {
+                string mixedResult;
+                if (TryTranslateMixedCjk(input, 0, out mixedResult)) return mixedResult;
+                return input;
+            }
 
             string result;
             if (TryLookupSingle(input, 0, out result)) return result;
 
             if (input.IndexOf('\n') >= 0)
             {
-                string[] lines = input.Replace("\r\n", "\n").Split('\n');
-                bool anyChanged = false;
-                for (int i = 0; i < lines.Length; i++)
-                {
-                    string lineOut;
-                    if (!string.IsNullOrEmpty(lines[i]) && TryLookupSingle(lines[i], 0, out lineOut))
-                    {
-                        lines[i] = lineOut;
-                        anyChanged = true;
-                    }
-                }
-                if (anyChanged) return string.Join("\n", lines);
+                string multiOut;
+                if (TryTranslateMultiline(input.Replace("\r\n", "\n"), 0, out multiOut)) return multiOut;
             }
 
             RecordUntranslated(input);
             return input;
         }
 
-        private static bool ShouldSkipCaptureTranslation(string cap)
+        private static bool TranslateFragment(string text, int depth, out string output)
+        {
+            if (ContainsCjk(text))
+            {
+                return TryTranslateMixedCjk(text, depth, out output);
+            }
+            return TryLookupSingle(text, depth, out output);
+        }
+
+        private static bool IsNonTranslatableCaptureToken(string cap)
         {
             if (string.IsNullOrEmpty(cap)) return true;
             string trimmed = cap.Trim();
             if (trimmed.Length == 0 || trimmed.StartsWith("#")) return true;
+            if (_hexColorRegex.IsMatch(trimmed)) return true;
             if (_skipCaptureTokens.Contains(trimmed)) return true;
             if (_versionBuildRegex.IsMatch(trimmed)) return true;
-            if (ShouldSkipTranslation(cap)) return true;
+            if (!HasAsciiLettersOutsideTags(cap)) return true;
             return false;
         }
 
@@ -285,10 +301,10 @@ namespace TBWSimplifiedChinese
             {
                 string raw = match.Groups[g].Value;
                 string translated = raw;
-                if (!ShouldSkipCaptureTranslation(raw))
+                if (raw != norm && !IsNonTranslatableCaptureToken(raw))
                 {
                     string subOut;
-                    if (TryLookupSingle(raw, depth + 1, out subOut) && !string.IsNullOrEmpty(subOut))
+                    if (TranslateFragment(raw, depth + 1, out subOut) && !string.IsNullOrEmpty(subOut))
                     {
                         translated = subOut;
                     }
@@ -341,6 +357,315 @@ namespace TBWSimplifiedChinese
             return norm.Substring(0, match.Index) + replaced + norm.Substring(match.Index + match.Length);
         }
 
+        private static bool TryStripBalancedOuterTag(string norm, out string openTag, out string inner, out string closeTag)
+        {
+            openTag = null;
+            inner = null;
+            closeTag = null;
+
+            if (string.IsNullOrEmpty(norm) || norm.Length < 7 || norm[0] != '<' || norm[norm.Length - 1] != '>')
+            {
+                return false;
+            }
+
+            int openEnd = norm.IndexOf('>');
+            if (openEnd <= 1 || norm[1] == '/') return false;
+
+            int nameEnd = 1;
+            while (nameEnd < openEnd)
+            {
+                char c = norm[nameEnd];
+                if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))
+                {
+                    nameEnd++;
+                }
+                else
+                {
+                    break;
+                }
+            }
+            int tagNameLen = nameEnd - 1;
+            if (tagNameLen <= 0) return false;
+            if (nameEnd < openEnd && norm[nameEnd] != '=' && norm[nameEnd] != ' ') return false;
+
+            string tagName = norm.Substring(1, tagNameLen);
+            int closeLen = tagNameLen + 3;
+            int closeStart = norm.Length - closeLen;
+            if (closeStart <= openEnd) return false;
+
+            string expectedClose = "</" + tagName + ">";
+            if (string.Compare(norm, closeStart, expectedClose, 0, closeLen, StringComparison.OrdinalIgnoreCase) != 0)
+            {
+                return false;
+            }
+
+            int depth = 1;
+            int pos = openEnd + 1;
+            while (pos < closeStart)
+            {
+                int lt = norm.IndexOf('<', pos);
+                if (lt < 0 || lt >= closeStart) break;
+                int gt = norm.IndexOf('>', lt + 1);
+                if (gt < 0 || gt > closeStart + closeLen) break;
+
+                if (lt + 1 + tagNameLen <= gt)
+                {
+                    if (norm[lt + 1] == '/' &&
+                        lt + 2 + tagNameLen == gt &&
+                        string.Compare(norm, lt + 2, tagName, 0, tagNameLen, StringComparison.OrdinalIgnoreCase) == 0)
+                    {
+                        depth--;
+                        if (depth <= 0) return false;
+                    }
+                    else if (norm[lt + 1] != '/' &&
+                             lt + 1 + tagNameLen < gt &&
+                             string.Compare(norm, lt + 1, tagName, 0, tagNameLen, StringComparison.OrdinalIgnoreCase) == 0)
+                    {
+                        char after = norm[lt + 1 + tagNameLen];
+                        if (after == '>' || after == '=' || after == ' ')
+                        {
+                            depth++;
+                        }
+                    }
+                }
+                pos = gt + 1;
+            }
+
+            if (depth != 1) return false;
+            openTag = norm.Substring(0, openEnd + 1);
+            closeTag = norm.Substring(closeStart);
+            inner = norm.Substring(openEnd + 1, closeStart - (openEnd + 1));
+            return true;
+        }
+
+        private static bool TryTranslateWithDecorations(string norm, int depth, out string output)
+        {
+            output = norm;
+            if (depth >= MaxLookupDepth) return false;
+
+            string openTag;
+            string inner;
+            string closeTag;
+            if (TryStripBalancedOuterTag(norm, out openTag, out inner, out closeTag) && !string.IsNullOrEmpty(inner))
+            {
+                string innerZh;
+                if (TranslateFragment(inner, depth + 1, out innerZh) && innerZh != inner)
+                {
+                    output = openTag + innerZh + closeTag;
+                    return true;
+                }
+            }
+
+            Match sm = _taggedLabelWithSpaceRegex.Match(norm);
+            if (sm.Success)
+            {
+                string innerSpace = sm.Groups[2].Value;
+                string innerSpaceZh;
+                if (!string.IsNullOrEmpty(innerSpace) && TranslateFragment(innerSpace, depth + 1, out innerSpaceZh) && innerSpaceZh != innerSpace)
+                {
+                    output = sm.Groups[1].Value + innerSpaceZh + sm.Groups[3].Value;
+                    return true;
+                }
+            }
+
+            if (TryLookupCostClauseList(norm, depth, out output)) return true;
+
+            Match lm = _leadingInlineTagRegex.Match(norm);
+            if (lm.Success)
+            {
+                string rest = lm.Groups[2].Value;
+                string restZh;
+                if (!string.IsNullOrEmpty(rest) && TranslateFragment(rest, depth + 1, out restZh) && restZh != rest)
+                {
+                    output = lm.Groups[1].Value + restZh;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool LooksLikeCostClauseList(string text)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf(", ", StringComparison.Ordinal) < 0) return false;
+            return text.IndexOf("Action", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   text.IndexOf("Mana", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   text.IndexOf("Per Turn", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   text.IndexOf("Per Encounter", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   text.IndexOf("行动点", StringComparison.Ordinal) >= 0 ||
+                   text.IndexOf("法力", StringComparison.Ordinal) >= 0;
+        }
+
+        private static bool TryLookupCostClauseList(string norm, int depth, out string output)
+        {
+            output = norm;
+            if (depth >= MaxLookupDepth || !LooksLikeCostClauseList(norm)) return false;
+
+            string[] parts = norm.Split(new string[] { ", " }, StringSplitOptions.None);
+            if (parts.Length < 2 || parts.Length > 5) return false;
+
+            bool anyChanged = false;
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string part = parts[i];
+                if (string.IsNullOrEmpty(part)) return false;
+                if (!HasAsciiLettersOutsideTags(part)) continue;
+
+                string partZh;
+                if (!TranslateFragment(part, depth + 1, out partZh) || partZh == part) return false;
+                parts[i] = partZh;
+                anyChanged = true;
+            }
+
+            if (!anyChanged) return false;
+            output = string.Join("、", parts);
+            return true;
+        }
+
+        private static bool TryTranslateMultiline(string norm, int depth, out string output)
+        {
+            output = norm;
+            if (norm.IndexOf('\n') < 0 || depth >= MaxLookupDepth) return false;
+
+            string[] lines = norm.Split('\n');
+            bool anyChanged = false;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i];
+                if (string.IsNullOrEmpty(line) || !HasAsciiLettersOutsideTags(line)) continue;
+                string lineOut;
+                if (TranslateFragment(line, depth + 1, out lineOut) && lineOut != line)
+                {
+                    lines[i] = lineOut;
+                    anyChanged = true;
+                }
+            }
+            if (!anyChanged) return false;
+            output = string.Join("\n", lines);
+            return true;
+        }
+
+        private static string TranslateHeadPrefix(string head, int depth)
+        {
+            if (depth < MaxLookupDepth && !ContainsCjk(head) && HasAsciiLettersOutsideTags(head))
+            {
+                string translated;
+                if (TryLookupSingle(head, depth + 1, out translated)) return translated;
+            }
+            return head;
+        }
+
+        private static bool TryTranslateStatusVerbosePair(string norm, int depth, out string output)
+        {
+            output = norm;
+            if (depth >= MaxLookupDepth) return false;
+
+            Match svm = _statusVerbosePairRegex.Match(norm);
+            if (!svm.Success) return false;
+
+            string headerRaw = svm.Groups[2].Value;
+            string descRaw = svm.Groups[5].Value;
+            string headerOut = headerRaw;
+            string descOut = descRaw;
+
+            if (HasAsciiLettersOutsideTags(headerRaw))
+            {
+                string hZh;
+                if (TranslateFragment(headerRaw, depth + 1, out hZh) && !string.IsNullOrEmpty(hZh)) headerOut = hZh;
+            }
+            if (HasAsciiLettersOutsideTags(descRaw))
+            {
+                string dZh;
+                if (TranslateFragment(descRaw, depth + 1, out dZh) && !string.IsNullOrEmpty(dZh)) descOut = dZh;
+            }
+
+            if (headerOut == headerRaw && descOut == descRaw) return false;
+
+            output = "<b><color=#" + svm.Groups[1].Value + ">" + headerOut + "</color></b>" +
+                     svm.Groups[3].Value + "<color=#" + svm.Groups[4].Value + ">" + descOut + "</color>";
+            return true;
+        }
+
+        private static bool TryTranslateMixedCjk(string input, int depth, out string output)
+        {
+            output = input;
+            if (string.IsNullOrEmpty(input) || depth > MaxLookupDepth) return false;
+
+            string norm = input.Replace("\r\n", "\n");
+            if (_exactMap.TryGetValue(norm, out output) || _ciMap.TryGetValue(norm, out output)) return true;
+
+            int start = 0;
+            while (start < norm.Length && char.IsWhiteSpace(norm[start])) start++;
+            int end = norm.Length - 1;
+            while (end >= start && char.IsWhiteSpace(norm[end])) end--;
+            if (start > 0 || end < norm.Length - 1)
+            {
+                string core = norm.Substring(start, end - start + 1);
+                string coreZh;
+                if (core.Length > 0 && depth < MaxLookupDepth && TryTranslateMixedCjk(core, depth + 1, out coreZh) && coreZh != core)
+                {
+                    output = norm.Substring(0, start) + coreZh + norm.Substring(end + 1);
+                    return true;
+                }
+                output = input;
+                return false;
+            }
+
+            if (TryTranslateWithDecorations(norm, depth, out output)) return true;
+
+            Match mm = _moveOnSuffixRegex.Match(norm);
+            if (mm.Success)
+            {
+                output = TranslateHeadPrefix(mm.Groups[1].Value, depth) + " [继续]";
+                return output != norm;
+            }
+
+            Match dm = _addendumDoneRegex.Match(norm);
+            if (dm.Success)
+            {
+                output = TranslateHeadPrefix(dm.Groups[1].Value, depth) + "：完成";
+                return output != norm;
+            }
+
+            Match alm = _addendumLeftRegex.Match(norm);
+            if (alm.Success)
+            {
+                output = TranslateHeadPrefix(alm.Groups[1].Value, depth) + "：剩余 " + alm.Groups[2].Value;
+                return output != norm;
+            }
+
+            if (TryTranslateStatusVerbosePair(norm, depth, out output)) return true;
+
+            Match cm = _mixedCostPrefixRegex.Match(norm);
+            if (cm.Success && depth < MaxLookupDepth)
+            {
+                string body = cm.Groups[2].Value;
+                string bodyZh;
+                if (TranslateFragment(body, depth + 1, out bodyZh) && bodyZh != body)
+                {
+                    output = "消耗 " + bodyZh;
+                    return true;
+                }
+            }
+
+            Match gm = _mixedGainPrefixRegex.Match(norm);
+            if (gm.Success && depth < MaxLookupDepth)
+            {
+                string body = gm.Groups[2].Value;
+                string bodyZh;
+                if (TranslateFragment(body, depth + 1, out bodyZh) && bodyZh != body)
+                {
+                    output = "获得 " + bodyZh;
+                    return true;
+                }
+            }
+
+            if (TryTranslateMultiline(norm, depth, out output)) return true;
+
+            output = input;
+            return false;
+        }
+
         private static bool TryLookupSingle(string input, int depth, out string output)
         {
             if (_exactMap.TryGetValue(input, out output)) return true;
@@ -356,11 +681,15 @@ namespace TBWSimplifiedChinese
             {
                 string core = norm.Substring(start, end - start + 1);
                 string coreZh;
-                if (_exactMap.TryGetValue(core, out coreZh) || _ciMap.TryGetValue(core, out coreZh))
+                if (_exactMap.TryGetValue(core, out coreZh) ||
+                    _ciMap.TryGetValue(core, out coreZh) ||
+                    (core.Length > 0 && depth < MaxLookupDepth && TryLookupSingle(core, depth + 1, out coreZh)))
                 {
                     output = norm.Substring(0, start) + coreZh + norm.Substring(end + 1);
                     return true;
                 }
+                output = input;
+                return false;
             }
 
             if (_ciMap.TryGetValue(norm, out output)) return true;
@@ -376,29 +705,8 @@ namespace TBWSimplifiedChinese
                 }
             }
 
-            Match tm = _outerTagRegex.Match(norm);
-            if (tm.Success)
-            {
-                string inner = tm.Groups[2].Value;
-                string innerZh;
-                if (!string.IsNullOrEmpty(inner) && depth < MaxLookupDepth && TryLookupSingle(inner, depth + 1, out innerZh))
-                {
-                    output = tm.Groups[1].Value + innerZh + tm.Groups[3].Value;
-                    return true;
-                }
-            }
-
-            Match sm = _taggedLabelWithSpaceRegex.Match(norm);
-            if (sm.Success)
-            {
-                string inner = sm.Groups[2].Value;
-                string innerZh;
-                if (!string.IsNullOrEmpty(inner) && depth < MaxLookupDepth && TryLookupSingle(inner, depth + 1, out innerZh))
-                {
-                    output = sm.Groups[1].Value + innerZh + sm.Groups[3].Value;
-                    return true;
-                }
-            }
+            if (TryTranslateStatusVerbosePair(norm, depth, out output)) return true;
+            if (TryTranslateWithDecorations(norm, depth, out output)) return true;
 
             output = input;
             return false;
