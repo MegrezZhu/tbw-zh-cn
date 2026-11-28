@@ -71,6 +71,7 @@ tbw-zh-cn/
 │   └── OptionsUiPatch.cs
 ├── scripts/                     # Build, validation, extraction, and assembly tools
 │   ├── build_plugin.ps1
+│   ├── package_release.ps1
 │   ├── validate_ink.ps1
 │   ├── extract_assets.py
 │   ├── extract_code_strings.ps1
@@ -95,7 +96,14 @@ tbw-zh-cn/
    - PowerShell 5.1+
    - Python 3.8+ (standard library only for extraction/assembly scripts)
 
-## Build & Deploy
+## Installation (Prebuilt Release)
+
+1. Complete **Prerequisites 1 & 2** above (install *Tactical Breach Wizards* via Steam, extract **BepInEx 5 (win x64)** into the game root directory, and set `HideManagerGameObject = true` under `[Chainloader]` in `<GameDir>\BepInEx\config\BepInEx.cfg`).
+2. Download `TBWSimplifiedChinese-v*.zip` from [GitHub Releases](https://github.com/MegrezZhu/tbw-zh-cn/releases).
+3. Extract the archive directly into the *Tactical Breach Wizards* game root directory so that `BepInEx\plugins\TBWSimplifiedChinese\TBWSimplifiedChinese.dll`, `translations\`, and `fonts\` are placed inside `BepInEx\plugins\`.
+4. Launch the game normally via Steam (it defaults to **Simplified Chinese (`zh-CN`)**; toggle anytime via **设置 → 游戏设置** or **`F9`**).
+
+## Build & Deploy (From Source)
 
 Run from the repository root (`E:\dev\tbw-zh-cn`):
 
@@ -111,6 +119,12 @@ To validate all 149 Ink scripts against the game's `Ink-Libraries.dll` and compi
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\validate_ink.ps1
+```
+
+To build, validate, and package a drop-in release archive (`build\TBWSimplifiedChinese-v<version>.zip` + `.sha256`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\package_release.ps1
 ```
 
 ## Usage & Configuration

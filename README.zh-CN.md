@@ -71,6 +71,7 @@ tbw-zh-cn/
 │   └── OptionsUiPatch.cs
 ├── scripts/                     # 提取、校验、组装与构建脚本
 │   ├── build_plugin.ps1
+│   ├── package_release.ps1
 │   ├── validate_ink.ps1
 │   ├── extract_assets.py
 │   ├── extract_code_strings.ps1
@@ -95,7 +96,14 @@ tbw-zh-cn/
    - PowerShell 5.1+
    - Python 3.8+（提取与组装脚本仅依赖标准库）
 
-## 编译与部署
+## 安装方式（下载预编译 Release）
+
+1. 完成上方**环境要求第 1、2 步**（通过 Steam 安装游戏、将 **BepInEx 5 (win x64)** 解压到游戏根目录，并在 `<游戏目录>\BepInEx\config\BepInEx.cfg` 的 `[Chainloader]` 下设置 `HideManagerGameObject = true`）。
+2. 前往 [GitHub Releases](https://github.com/MegrezZhu/tbw-zh-cn/releases) 下载最新的 `TBWSimplifiedChinese-v*.zip`。
+3. 将压缩包直接解压到《战术破门巫师队》（*Tactical Breach Wizards*）游戏根目录，确认 `BepInEx\plugins\TBWSimplifiedChinese\TBWSimplifiedChinese.dll`、`translations\` 和 `fonts\` 位于 `BepInEx\plugins\` 下。
+4. 通过 Steam 正常启动游戏即可（默认启用**简体中文 `zh-CN`**；随时可在 **设置 → 游戏设置** 中切换或按 **`F9`** 实时切换）。
+
+## 编译与部署（从源码构建）
 
 在仓库根目录（`E:\dev\tbw-zh-cn`）运行：
 
@@ -111,6 +119,12 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build_plugin.ps1
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\validate_ink.ps1
+```
+
+一键构建、校验并打包可分发的 Release 压缩包（生成 `build\TBWSimplifiedChinese-v<version>.zip` 与 `.sha256` 校验文件）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\package_release.ps1
 ```
 
 ## 使用与配置
