@@ -1,0 +1,24 @@
+# Build and deployment artifacts
+build/
+deploy/
+*.dll
+*.pdb
+*.exe
+*.zip
+
+# Regenerable raw extraction outputs
+extracted/
+
+# Runtime logs and temporary flags
+*.log
+*.flag
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vs/
+*.user
