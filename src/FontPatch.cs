@@ -90,8 +90,8 @@ namespace TBWSimplifiedChinese
         {
             switch (role)
             {
-                case FontRole.HeavyDisplay: return 1.00f;
-                case FontRole.BoldUI: return 1.00f;
+                case FontRole.HeavyDisplay: return 0.94f;
+                case FontRole.BoldUI: return 0.90f;
                 case FontRole.Typewriter: return 1.02f;
                 default: return 1.00f;
             }
@@ -522,6 +522,7 @@ namespace TBWSimplifiedChinese
             fontAsset.boldStyle = GetBoldStyleForRole(role);
             fontAsset.boldSpacing = GetBoldSpacingForRole(role);
 
+            NormalizeFaceInfoForRole(fontAsset, role);
             if (Mathf.Abs(scaleMultiplier - 1.0f) > 0.001f)
             {
                 ApplyFaceInfoScale(fontAsset, scaleMultiplier);
@@ -550,6 +551,54 @@ namespace TBWSimplifiedChinese
                         _atlasTextureRoles.Remove(fontAsset.atlasTextures[i].GetInstanceID());
                     }
                 }
+            }
+        }
+
+        private static void NormalizeFaceInfoForRole(TMP_FontAsset fontAsset, FontRole role)
+        {
+            if (fontAsset == null) return;
+            FaceInfo fi = fontAsset.faceInfo;
+            float pt = fi.pointSize > 0 ? (float)fi.pointSize : (float)DynamicAtlasPointSize;
+            bool changed = false;
+
+            if (role == FontRole.BoldUI)
+            {
+                // Match host theboldfont SDF (0.750 / -0.250 / 1.000 after 0.90x scale) so Source Han hhea
+                // ascenders (1.16 * pt) do not push Top-aligned headers down into adjacent layout rows.
+                fi.ascentLine = pt * 0.83f;
+                fi.descentLine = -pt * 0.22f;
+                fi.lineHeight = pt * 1.10f;
+                fi.capLine = pt * 0.78f;
+                fi.meanLine = pt * 0.60f;
+                changed = true;
+            }
+            else if (role == FontRole.HeavyDisplay)
+            {
+                // Match host Archivo-Black SDF (0.878 / -0.210 / 1.088 after 0.94x scale).
+                fi.ascentLine = pt * 0.90f;
+                fi.descentLine = -pt * 0.21f;
+                fi.lineHeight = pt * 1.14f;
+                fi.capLine = pt * 0.78f;
+                fi.meanLine = pt * 0.60f;
+                changed = true;
+            }
+            else if (role == FontRole.TacticalSans)
+            {
+                if (fi.ascentLine > pt * 1.05f)
+                {
+                    fi.ascentLine = pt * 1.00f;
+                    changed = true;
+                }
+                if (fi.lineHeight > pt * 1.28f)
+                {
+                    fi.lineHeight = pt * 1.22f;
+                    changed = true;
+                }
+            }
+
+            if (changed)
+            {
+                fontAsset.faceInfo = fi;
             }
         }
 
@@ -992,6 +1041,7 @@ namespace TBWSimplifiedChinese
                         {
                             tm.ForceMeshUpdate(true, true);
                         }
+                        TextAndInkPatches.AlignMapBioStickers(tm);
                     }
                 }
             }

@@ -30,30 +30,78 @@ namespace TBWSimplifiedChinese
         private static readonly Dictionary<string, string> _inkFilePaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, string> _inkCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+        private const int MaxTranslateCacheEntries = 8192;
+        private const byte LogStatusNone = 0;
+        private const byte LogStatusMiss = 1;
+        private const byte LogStatusPartial = 2;
+        private static readonly Dictionary<string, string> _translateCache = new Dictionary<string, string>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, byte> _translateCacheStatus = new Dictionary<string, byte>(StringComparer.Ordinal);
+        private static readonly object _cacheLock = new object();
+
         private static readonly ConditionalWeakTable<UnityEngine.Object, string> _originalTexts = new ConditionalWeakTable<UnityEngine.Object, string>();
         private static readonly HashSet<string> _loggedUntranslated = new HashSet<string>(StringComparer.Ordinal);
         private static readonly object _logLock = new object();
         private static bool _untranslatedDirty;
 
+        private static readonly Regex _nobrTagRegex = new Regex(@"</?nobr>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex _literalNoneRegex = new Regex(@"<none>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex _spriteTagStartRegex = new Regex(@"<sprite(?:\s|=)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex _taggedLabelWithSpaceRegex = new Regex(@"^((?:<[^<>/]+>\s*)+)([^<>\r\n]+?)((?:\s*</[^<>]+>)+\s*<space=[^>]+>[^<>]*)$", RegexOptions.Compiled | RegexOptions.Singleline);
         private static readonly Regex _leadingInlineTagRegex = new Regex(@"^((?:<(?:sprite|space|voffset|pos|indent|cspace|mspace)(?:\s+[^<>]*|=[^<>]*)?>\s*)+)(.+)$", RegexOptions.Compiled | RegexOptions.Singleline | RegexOptions.IgnoreCase);
+
+        private static readonly Regex _coloredSpeakerPrefixRegex = new Regex(@"^((?:<b>\s*)?<color=[^<>]+>)\s*(Zan|Jen|Banks|Dall|Rion|Liv|赞恩|珍|班克斯|达尔|莱昂|丽芙)\s*([:：])\s*(</color>(?:\s*</b>)?)\s*(.+)$", RegexOptions.Compiled | RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        private static readonly Regex _coloredSpeakerOutsideColonRegex = new Regex(@"^((?:<b>\s*)?<color=[^<>]+>)\s*(Zan|Jen|Banks|Dall|Rion|Liv|赞恩|珍|班克斯|达尔|莱昂|丽芙)\s*(</color>(?:\s*</b>)?)\s*([:：])\s*(.+)$", RegexOptions.Compiled | RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        private static readonly Regex _plainSpeakerPrefixRegex = new Regex(@"^(?:(Zan|Jen|Banks|Dall|Rion|Liv)\s*(:)\s+|(赞恩|珍|班克斯|达尔|莱昂|丽芙)\s*([:：])\s*)(.+)$", RegexOptions.Compiled | RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        private static readonly Regex _annotationEchoRegex = new Regex(@"^(?:\(([^()\r\n]+)\)\s+|（([^（）\r\n]+)）\s*)(.+)$", RegexOptions.Compiled | RegexOptions.Singleline);
+        private static readonly Regex _confirmSuffixRegex = new Regex(@"^([^\r\n]+?)\s*-\s*Confirm\?$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex _coloredPrefixTwoPartRegex = new Regex(@"^(<color=[^<>]+>)([^<>\r\n]+?)(</color>)(\s{2,})([^\r\n]+)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex _trailingParenAsciiRegex = new Regex(@"^([^\r\n]+?)\s+\(([^\r\n()]+)\)$", RegexOptions.Compiled);
+        private static readonly Regex _trailingParenFullwidthRegex = new Regex(@"^([^\r\n]+?)\s*（([^\r\n（）]+)）$", RegexOptions.Compiled);
+
         private static readonly Regex _moveOnSuffixRegex = new Regex(@"^(.+?)(\s+\[move on\])$", RegexOptions.Compiled | RegexOptions.Singleline);
         private static readonly Regex _addendumDoneRegex = new Regex(@"^([^\r\n]+?):\s*done$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex _addendumLeftRegex = new Regex(@"^([^\r\n]+?):\s*(\d+)\s+left$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex _mixedCostPrefixRegex = new Regex(@"^(消耗|(?i)Costs)\s+([^\r\n]+)$", RegexOptions.Compiled);
         private static readonly Regex _mixedGainPrefixRegex = new Regex(@"^(获得|(?i)Gain)\s+([^\r\n]+)$", RegexOptions.Compiled);
-        private static readonly Regex _statusVerbosePairRegex = new Regex(@"^<b><color=#([0-9A-Fa-f]+)>(.+?)</color></b>(\s+)<color=#([0-9A-Fa-f]+)>(.*?)</color>$", RegexOptions.Compiled | RegexOptions.Singleline);
+        private static readonly Regex _statusVerbosePairRegex = new Regex(@"^<b><color=([^<>]+)>(.+?)</color></b>(\s+)<color=([^<>]+)>(.*?)</color>$", RegexOptions.Compiled | RegexOptions.Singleline | RegexOptions.IgnoreCase);
         private static readonly Regex _hexColorRegex = new Regex(@"^[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?$", RegexOptions.Compiled);
         private static readonly Regex _versionBuildRegex = new Regex(@"^20\d\d-\d\d-\d\d", RegexOptions.Compiled);
+
+        private static readonly Regex _danglingLeadingCloseRegex = new Regex(@"^(?:</(?:color|b|i|size|u|s|alpha|mark|align)>)+", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex _danglingTrailingOpenRegex = new Regex(@"(?:<(?:color=[^<>]+|b|i|size=[^<>]+|u|s|alpha=[^<>]+|mark=[^<>]+|align=[^<>]+)>)+$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex _danglingLeadingOpenRegex = new Regex(@"^<(color|b|i|size|u|s|alpha|mark|align)(?:=[^<>]+)?>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex _danglingTrailingCloseRegex = new Regex(@"</(color|b|i|size|u|s|alpha|mark|align)>$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex _trailingSpaceSepRegex = new Regex(@"((?:\s*<space=[^>]+>\s*|\s+)+)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
         private static readonly HashSet<string> _skipCaptureTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "white", "black", "red", "green", "blue", "orange", "yellow", "gray", "grey", "cyan", "magenta"
         };
 
-        private const int MaxLookupDepth = 6;
+        private static readonly Dictionary<string, string> _speakerFallbackMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Zan", "赞恩" },
+            { "Jen", "珍" },
+            { "Banks", "班克斯" },
+            { "Dall", "达尔" },
+            { "Rion", "莱昂" },
+            { "Liv", "丽芙" }
+        };
+
+        private static readonly HashSet<string> _residualEnglishAllowlist = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "HUD", "Mac-10", "WIZ-TAC", "Defenestrate", "FPS", "OK", "XP", "MP", "HP",
+            "BepInEx", "Steam", "Unity", "DPI", "USB", "AI", "UI", "LKennedy", "Philidor77"
+        };
+
+        private const int MaxLookupDepth = 10;
+        private const int MaxUntranslatedLogLength = 4000;
 
         [ThreadStatic]
         public static bool SuppressHook;
+
+        [ThreadStatic]
+        public static bool SuppressUntranslatedLog;
 
         public static int InkCount { get { return _inkFilePaths.Count; } }
         public static int StringCount { get { return _exactMap.Count; } }
@@ -65,6 +113,25 @@ namespace TBWSimplifiedChinese
             _translationsDir = Path.Combine(pluginDir, "translations");
             _untranslatedLogPath = Path.Combine(pluginDir, "untranslated.log");
 
+            _exactMap.Clear();
+            _ciMap.Clear();
+            _patterns.Clear();
+            _inkFilePaths.Clear();
+            _inkCache.Clear();
+
+            lock (_cacheLock)
+            {
+                _translateCache.Clear();
+                _translateCacheStatus.Clear();
+            }
+
+            lock (_logLock)
+            {
+                _loggedUntranslated.Clear();
+                _untranslatedDirty = false;
+            }
+
+            LoadExistingUntranslatedLog();
             LoadStrings();
             LoadPatterns();
             IndexInkScripts();
@@ -75,7 +142,7 @@ namespace TBWSimplifiedChinese
             string path = Path.Combine(_translationsDir, "strings.json");
             if (!File.Exists(path))
             {
-                _log.LogWarning("strings.json not found at: " + path);
+                if (_log != null) _log.LogWarning("strings.json not found at: " + path);
                 return;
             }
             try
@@ -115,7 +182,7 @@ namespace TBWSimplifiedChinese
             }
             catch (Exception ex)
             {
-                _log.LogError("Failed to load strings.json: " + ex.Message);
+                if (_log != null) _log.LogError("Failed to load strings.json: " + ex.Message);
             }
         }
 
@@ -124,7 +191,7 @@ namespace TBWSimplifiedChinese
             string path = Path.Combine(_translationsDir, "patterns.json");
             if (!File.Exists(path))
             {
-                _log.LogWarning("patterns.json not found at: " + path);
+                if (_log != null) _log.LogWarning("patterns.json not found at: " + path);
                 return;
             }
             try
@@ -144,7 +211,7 @@ namespace TBWSimplifiedChinese
             }
             catch (Exception ex)
             {
-                _log.LogError("Failed to load patterns.json: " + ex.Message);
+                if (_log != null) _log.LogError("Failed to load patterns.json: " + ex.Message);
             }
         }
 
@@ -153,7 +220,7 @@ namespace TBWSimplifiedChinese
             string inkDir = Path.Combine(_translationsDir, "ink");
             if (!Directory.Exists(inkDir))
             {
-                _log.LogWarning("translations/ink directory not found at: " + inkDir);
+                if (_log != null) _log.LogWarning("translations/ink directory not found at: " + inkDir);
                 return;
             }
             string[] files = Directory.GetFiles(inkDir, "*.json");
@@ -161,6 +228,32 @@ namespace TBWSimplifiedChinese
             {
                 string name = Path.GetFileNameWithoutExtension(files[i]);
                 _inkFilePaths[name] = files[i];
+            }
+        }
+
+        private static void LoadExistingUntranslatedLog()
+        {
+            if (string.IsNullOrEmpty(_untranslatedLogPath) || !File.Exists(_untranslatedLogPath)) return;
+            try
+            {
+                string[] lines = File.ReadAllLines(_untranslatedLogPath, Encoding.UTF8);
+                lock (_logLock)
+                {
+                    for (int i = 0; i < lines.Length; i++)
+                    {
+                        string line = lines[i];
+                        if (string.IsNullOrEmpty(line)) continue;
+                        string trimmed = line.Trim();
+                        if (trimmed.Length > 0)
+                        {
+                            _loggedUntranslated.Add(trimmed);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                if (_log != null) _log.LogWarning("Failed to load existing untranslated.log: " + ex.Message);
             }
         }
 
@@ -218,7 +311,101 @@ namespace TBWSimplifiedChinese
             return false;
         }
 
+        private static int CountCjkChars(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return 0;
+            int count = 0;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if ((c >= '\u4E00' && c <= '\u9FFF') || (c >= '\u3400' && c <= '\u4DBF'))
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        private static bool IsAsciiLetter(char c)
+        {
+            return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+        }
+
+        private static bool IsAsciiAlnum(char c)
+        {
+            return IsAsciiLetter(c) || (c >= '0' && c <= '9');
+        }
+
+        private static bool IsLiteralNoneTagAt(string text, int start, int close)
+        {
+            return close - start == 5 &&
+                   string.Compare(text, start, "<none>", 0, 6, StringComparison.OrdinalIgnoreCase) == 0;
+        }
+
         private static bool HasAsciiLettersOutsideTags(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c == '<')
+                {
+                    int close = text.IndexOf('>', i + 1);
+                    if (close > i)
+                    {
+                        int nextOpen = text.IndexOf('<', i + 1);
+                        if (nextOpen < 0 || nextOpen > close)
+                        {
+                            if (IsLiteralNoneTagAt(text, i, close))
+                            {
+                                return true;
+                            }
+                            i = close;
+                            continue;
+                        }
+                    }
+                }
+                if (IsAsciiLetter(c))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static int CountAsciiLettersOutsideTags(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return 0;
+            int count = 0;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c == '<')
+                {
+                    int close = text.IndexOf('>', i + 1);
+                    if (close > i)
+                    {
+                        int nextOpen = text.IndexOf('<', i + 1);
+                        if (nextOpen < 0 || nextOpen > close)
+                        {
+                            if (IsLiteralNoneTagAt(text, i, close))
+                            {
+                                count += 4;
+                            }
+                            i = close;
+                            continue;
+                        }
+                    }
+                }
+                if (IsAsciiLetter(c))
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        private static bool HasAsciiQuoteOutsideTags(string text)
         {
             if (string.IsNullOrEmpty(text)) return false;
             for (int i = 0; i < text.Length; i++)
@@ -237,12 +424,139 @@ namespace TBWSimplifiedChinese
                         }
                     }
                 }
-                if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))
-                {
-                    return true;
-                }
+                if (c == '"') return true;
             }
             return false;
+        }
+
+        private static bool HasResidualEnglishWord(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            int i = 0;
+            int len = text.Length;
+            while (i < len)
+            {
+                char c = text[i];
+                if (c == '<')
+                {
+                    int close = text.IndexOf('>', i + 1);
+                    if (close > i)
+                    {
+                        int nextOpen = text.IndexOf('<', i + 1);
+                        if (nextOpen < 0 || nextOpen > close)
+                        {
+                            if (IsLiteralNoneTagAt(text, i, close))
+                            {
+                                return true;
+                            }
+                            i = close + 1;
+                            continue;
+                        }
+                    }
+                }
+
+                if (IsAsciiAlnum(c))
+                {
+                    int start = i;
+                    int letters = IsAsciiLetter(c) ? 1 : 0;
+                    i++;
+                    while (i < len)
+                    {
+                        char cur = text[i];
+                        if (IsAsciiAlnum(cur))
+                        {
+                            if (IsAsciiLetter(cur)) letters++;
+                            i++;
+                        }
+                        else if ((cur == '-' || cur == '\'') && i + 1 < len && IsAsciiAlnum(text[i + 1]))
+                        {
+                            i++;
+                        }
+                        else
+                        {
+                            break;
+                        }
+                    }
+
+                    if (letters >= 3)
+                    {
+                        string token = text.Substring(start, i - start);
+                        if (!_residualEnglishAllowlist.Contains(token))
+                        {
+                            return true;
+                        }
+                    }
+                    continue;
+                }
+                i++;
+            }
+            return false;
+        }
+
+        private static bool IsAllowlistedOnly(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return true;
+            int i = 0;
+            int len = text.Length;
+            bool sawWord = false;
+            while (i < len)
+            {
+                char c = text[i];
+                if (c == '<')
+                {
+                    int close = text.IndexOf('>', i + 1);
+                    if (close > i)
+                    {
+                        int nextOpen = text.IndexOf('<', i + 1);
+                        if (nextOpen < 0 || nextOpen > close)
+                        {
+                            if (IsLiteralNoneTagAt(text, i, close))
+                            {
+                                return false;
+                            }
+                            i = close + 1;
+                            continue;
+                        }
+                    }
+                }
+
+                if (IsAsciiAlnum(c))
+                {
+                    int start = i;
+                    int letters = IsAsciiLetter(c) ? 1 : 0;
+                    i++;
+                    while (i < len)
+                    {
+                        char cur = text[i];
+                        if (IsAsciiAlnum(cur))
+                        {
+                            if (IsAsciiLetter(cur)) letters++;
+                            i++;
+                        }
+                        else if ((cur == '-' || cur == '\'') && i + 1 < len && IsAsciiAlnum(text[i + 1]))
+                        {
+                            i++;
+                        }
+                        else
+                        {
+                            break;
+                        }
+                    }
+
+                    if (letters > 0)
+                    {
+                        sawWord = true;
+                        string token = text.Substring(start, i - start);
+                        if (!_residualEnglishAllowlist.Contains(token))
+                        {
+                            return false;
+                        }
+                    }
+                    continue;
+                }
+                i++;
+            }
+            return sawWord;
         }
 
         private static bool ShouldSkipTranslation(string text)
@@ -260,33 +574,99 @@ namespace TBWSimplifiedChinese
             if (input.Contains("<alpha=#00>")) return input;
             if (!HasAsciiLettersOutsideTags(input)) return input;
 
-            if (ContainsCjk(input))
+            string cachedOut;
+            byte cachedStatus = LogStatusNone;
+            bool foundInCache = false;
+            lock (_cacheLock)
             {
-                string mixedResult;
-                if (TryTranslateMixedCjk(input, 0, out mixedResult)) return mixedResult;
-                return input;
+                if (_translateCache.TryGetValue(input, out cachedOut))
+                {
+                    foundInCache = true;
+                    _translateCacheStatus.TryGetValue(input, out cachedStatus);
+                }
+            }
+            if (foundInCache)
+            {
+                if (cachedStatus != LogStatusNone && !SuppressUntranslatedLog &&
+                    Plugin.LogUntranslatedConfig != null && Plugin.LogUntranslatedConfig.Value)
+                {
+                    RecordUntranslatedInternal(input, cachedOut, cachedStatus == LogStatusPartial);
+                }
+                return cachedOut;
             }
 
-            string result;
-            if (TryLookupSingle(input, 0, out result)) return result;
-
-            if (input.IndexOf('\n') >= 0)
+            bool hadCjk = ContainsCjk(input);
+            string output;
+            bool matched;
+            if (hadCjk)
             {
-                string multiOut;
-                if (TryTranslateMultiline(input.Replace("\r\n", "\n"), 0, out multiOut)) return multiOut;
+                matched = TryTranslateMixedCjk(input, 0, out output);
+            }
+            else
+            {
+                matched = TryLookupSingle(input, 0, out output);
+                if (!matched && input.IndexOf('\n') >= 0)
+                {
+                    matched = TryTranslateMultiline(input.Replace("\r\n", "\n"), 0, out output);
+                }
             }
 
-            RecordUntranslated(input);
-            return input;
+            if (!matched || string.IsNullOrEmpty(output))
+            {
+                output = input;
+            }
+
+            byte logStatus = LogStatusNone;
+            if (!hadCjk && !matched)
+            {
+                if (!IsAllowlistedOnly(input))
+                {
+                    logStatus = LogStatusMiss;
+                }
+            }
+            else if (HasResidualEnglishWord(output))
+            {
+                logStatus = LogStatusPartial;
+            }
+
+            lock (_cacheLock)
+            {
+                if (_translateCache.Count >= MaxTranslateCacheEntries)
+                {
+                    _translateCache.Clear();
+                    _translateCacheStatus.Clear();
+                }
+                _translateCache[input] = output;
+                _translateCacheStatus[input] = logStatus;
+            }
+
+            if (logStatus != LogStatusNone && !SuppressUntranslatedLog &&
+                Plugin.LogUntranslatedConfig != null && Plugin.LogUntranslatedConfig.Value)
+            {
+                RecordUntranslatedInternal(input, output, logStatus == LogStatusPartial);
+            }
+
+            return output;
         }
 
         private static bool TranslateFragment(string text, int depth, out string output)
         {
+            if (string.IsNullOrEmpty(text) || depth > MaxLookupDepth)
+            {
+                output = text;
+                return false;
+            }
             if (ContainsCjk(text))
             {
                 return TryTranslateMixedCjk(text, depth, out output);
             }
-            return TryLookupSingle(text, depth, out output);
+            if (TryLookupSingle(text, depth, out output)) return true;
+            if (text.IndexOf('\n') >= 0)
+            {
+                if (TryTranslateMultiline(text.Replace("\r\n", "\n"), depth, out output)) return true;
+            }
+            output = text;
+            return false;
         }
 
         private static bool IsNonTranslatableCaptureToken(string cap)
@@ -388,7 +768,7 @@ namespace TBWSimplifiedChinese
             while (nameEnd < openEnd)
             {
                 char c = norm[nameEnd];
-                if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))
+                if (IsAsciiLetter(c))
                 {
                     nameEnd++;
                 }
@@ -431,7 +811,7 @@ namespace TBWSimplifiedChinese
                         if (depth <= 0) return false;
                     }
                     else if (norm[lt + 1] != '/' &&
-                             lt + 1 + tagNameLen < gt &&
+                             lt + 1 + tagNameLen <= gt &&
                              string.Compare(norm, lt + 1, tagName, 0, tagNameLen, StringComparison.OrdinalIgnoreCase) == 0)
                     {
                         char after = norm[lt + 1 + tagNameLen];
@@ -456,6 +836,23 @@ namespace TBWSimplifiedChinese
             output = norm;
             if (depth >= MaxLookupDepth) return false;
 
+            // (a) Transparent inline <nobr> / </nobr> stripping during lookup
+            if (norm.IndexOf("<nobr>", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.IndexOf("</nobr>", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                string withoutNobr = _nobrTagRegex.Replace(norm, string.Empty);
+                if (withoutNobr != norm && !string.IsNullOrEmpty(withoutNobr))
+                {
+                    string nobrZh;
+                    if (TranslateFragment(withoutNobr, depth + 1, out nobrZh) && nobrZh != withoutNobr)
+                    {
+                        output = nobrZh;
+                        return true;
+                    }
+                }
+            }
+
+            // Balanced outer rich-text tag peeling
             string openTag;
             string inner;
             string closeTag;
@@ -469,7 +866,34 @@ namespace TBWSimplifiedChinese
                 }
             }
 
-            if (TryTranslateMultiSpriteRow(norm, depth, out output)) return true;
+            // (b) Outer literal double-quote wrapper "<inner>" -> “<translated>”
+            if (norm.Length >= 3 && norm[0] == '"' && norm[norm.Length - 1] == '"')
+            {
+                string quotedInner = norm.Substring(1, norm.Length - 2);
+                if (!string.IsNullOrEmpty(quotedInner) && !HasAsciiQuoteOutsideTags(quotedInner))
+                {
+                    string quotedZh;
+                    if (TranslateFragment(quotedInner, depth + 1, out quotedZh) && quotedZh != quotedInner)
+                    {
+                        if (quotedZh.StartsWith("\u201C", StringComparison.Ordinal) &&
+                            quotedZh.EndsWith("\u201D", StringComparison.Ordinal))
+                        {
+                            output = quotedZh;
+                        }
+                        else
+                        {
+                            output = "\u201C" + quotedZh + "\u201D";
+                        }
+                        return true;
+                    }
+                }
+            }
+
+            // Multi-sprite row splitting (skip cost clause lists so Cost/Gain rules stay intact)
+            if (!LooksLikeCostClauseList(norm) && !norm.StartsWith("Costs ", StringComparison.OrdinalIgnoreCase))
+            {
+                if (TryTranslateMultiSpriteRow(norm, depth, out output)) return true;
+            }
 
             Match sm = _taggedLabelWithSpaceRegex.Match(norm);
             if (sm.Success)
@@ -482,8 +906,6 @@ namespace TBWSimplifiedChinese
                     return true;
                 }
             }
-
-            if (TryLookupCostClauseList(norm, depth, out output)) return true;
 
             Match lm = _leadingInlineTagRegex.Match(norm);
             if (lm.Success)
@@ -498,6 +920,395 @@ namespace TBWSimplifiedChinese
             }
 
             return false;
+        }
+
+        private static string ResolveSpeakerName(string rawName, out bool changed)
+        {
+            changed = false;
+            if (string.IsNullOrEmpty(rawName)) return rawName;
+            if (ContainsCjk(rawName)) return rawName;
+
+            string mapped;
+            if (_ciMap.TryGetValue(rawName, out mapped) && !string.IsNullOrEmpty(mapped))
+            {
+                changed = mapped != rawName;
+                return mapped;
+            }
+            if (_speakerFallbackMap.TryGetValue(rawName, out mapped))
+            {
+                changed = mapped != rawName;
+                return mapped;
+            }
+            return rawName;
+        }
+
+        private static bool TryTranslateSpeakerPrefix(string norm, int depth, out string output)
+        {
+            output = norm;
+            if (depth >= MaxLookupDepth) return false;
+
+            Match cm = _coloredSpeakerPrefixRegex.Match(norm);
+            if (cm.Success)
+            {
+                string openTag = cm.Groups[1].Value;
+                string speakerRaw = cm.Groups[2].Value;
+                string colonRaw = cm.Groups[3].Value;
+                string closeTag = cm.Groups[4].Value;
+                string rest = cm.Groups[5].Value;
+
+                bool speakerChanged;
+                string speakerZh = ResolveSpeakerName(speakerRaw, out speakerChanged);
+                bool colonChanged = colonRaw != "：";
+                string restZh = rest;
+                bool restChanged = false;
+
+                if (HasAsciiLettersOutsideTags(rest))
+                {
+                    string tmp;
+                    if (TranslateFragment(rest, depth + 1, out tmp) && tmp != rest)
+                    {
+                        restZh = tmp;
+                        restChanged = true;
+                    }
+                }
+
+                if (speakerChanged || colonChanged || restChanged)
+                {
+                    output = openTag + speakerZh + "：" + closeTag + restZh;
+                    return output != norm;
+                }
+                return false;
+            }
+
+            Match co = _coloredSpeakerOutsideColonRegex.Match(norm);
+            if (co.Success)
+            {
+                string openTag = co.Groups[1].Value;
+                string speakerRaw = co.Groups[2].Value;
+                string closeTag = co.Groups[3].Value;
+                string colonRaw = co.Groups[4].Value;
+                string rest = co.Groups[5].Value;
+
+                bool speakerChanged;
+                string speakerZh = ResolveSpeakerName(speakerRaw, out speakerChanged);
+                bool colonChanged = colonRaw != "：";
+                string restZh = rest;
+                bool restChanged = false;
+
+                if (HasAsciiLettersOutsideTags(rest))
+                {
+                    string tmp;
+                    if (TranslateFragment(rest, depth + 1, out tmp) && tmp != rest)
+                    {
+                        restZh = tmp;
+                        restChanged = true;
+                    }
+                }
+
+                if (speakerChanged || colonChanged || restChanged)
+                {
+                    output = openTag + speakerZh + closeTag + "：" + restZh;
+                    return output != norm;
+                }
+                return false;
+            }
+
+            Match pm = _plainSpeakerPrefixRegex.Match(norm);
+            if (pm.Success)
+            {
+                bool isEnglishSpeaker = pm.Groups[1].Success;
+                string speakerRaw = isEnglishSpeaker ? pm.Groups[1].Value : pm.Groups[3].Value;
+                string colonRaw = isEnglishSpeaker ? pm.Groups[2].Value : pm.Groups[4].Value;
+                string rest = pm.Groups[5].Value;
+
+                bool speakerChanged;
+                string speakerZh = ResolveSpeakerName(speakerRaw, out speakerChanged);
+                bool colonChanged = colonRaw != "：";
+                string restZh = rest;
+                bool restChanged = false;
+
+                if (HasAsciiLettersOutsideTags(rest))
+                {
+                    string tmp;
+                    if (TranslateFragment(rest, depth + 1, out tmp) && tmp != rest)
+                    {
+                        restZh = tmp;
+                        restChanged = true;
+                    }
+                }
+
+                if (speakerChanged || colonChanged || restChanged)
+                {
+                    output = speakerZh + "：" + restZh;
+                    return output != norm;
+                }
+                return false;
+            }
+
+            return false;
+        }
+
+        private static bool TryTranslateStructural(string norm, int depth, out string output)
+        {
+            output = norm;
+            if (depth >= MaxLookupDepth) return false;
+
+            // (c) Character/speaker prefix wrapper: <color=...>Char:</color> <rest> and Char: <rest>
+            if (TryTranslateSpeakerPrefix(norm, depth, out output)) return true;
+
+            // (d) Event-log annotation echo wrapper: (<Unit>) <AnnotationMessage>
+            Match aem = _annotationEchoRegex.Match(norm);
+            if (aem.Success)
+            {
+                string unitRaw = aem.Groups[1].Success ? aem.Groups[1].Value : aem.Groups[2].Value;
+                string msgRaw = aem.Groups[3].Value;
+                string unitZh = unitRaw;
+                string msgZh = msgRaw;
+                bool unitChanged = false;
+                bool msgChanged = false;
+
+                if (HasAsciiLettersOutsideTags(unitRaw))
+                {
+                    string tmp;
+                    if (TranslateFragment(unitRaw, depth + 1, out tmp) && tmp != unitRaw)
+                    {
+                        unitZh = tmp;
+                        unitChanged = true;
+                    }
+                }
+                if (HasAsciiLettersOutsideTags(msgRaw))
+                {
+                    string tmp;
+                    if (TranslateFragment(msgRaw, depth + 1, out tmp) && tmp != msgRaw)
+                    {
+                        msgZh = tmp;
+                        msgChanged = true;
+                    }
+                }
+                if (unitChanged || msgChanged)
+                {
+                    output = "（" + unitZh + "）" + msgZh;
+                    return output != norm;
+                }
+            }
+
+            // (e) Confirmation button suffix: <prefix> - Confirm?
+            Match cfm = _confirmSuffixRegex.Match(norm);
+            if (cfm.Success)
+            {
+                string prefix = cfm.Groups[1].Value;
+                string prefixZh = prefix;
+                if (HasAsciiLettersOutsideTags(prefix))
+                {
+                    string tmp;
+                    if (TranslateFragment(prefix, depth + 1, out tmp) && !string.IsNullOrEmpty(tmp))
+                    {
+                        prefixZh = tmp;
+                    }
+                }
+                output = prefixZh + " - 确认？";
+                return output != norm;
+            }
+
+            // (f) Two-part character header: <color=...>PersonalName</color>  ClassName
+            Match ctp = _coloredPrefixTwoPartRegex.Match(norm);
+            if (ctp.Success)
+            {
+                string leftRaw = ctp.Groups[2].Value;
+                string rightRaw = ctp.Groups[5].Value;
+                string leftZh = leftRaw;
+                string rightZh = rightRaw;
+                bool leftChanged = false;
+                bool rightChanged = false;
+
+                if (HasAsciiLettersOutsideTags(leftRaw))
+                {
+                    string tmp;
+                    if (TranslateFragment(leftRaw, depth + 1, out tmp) && tmp != leftRaw)
+                    {
+                        leftZh = tmp;
+                        leftChanged = true;
+                    }
+                }
+                if (HasAsciiLettersOutsideTags(rightRaw))
+                {
+                    string tmp;
+                    if (TranslateFragment(rightRaw, depth + 1, out tmp) && tmp != rightRaw)
+                    {
+                        rightZh = tmp;
+                        rightChanged = true;
+                    }
+                }
+                if (leftChanged || rightChanged)
+                {
+                    output = ctp.Groups[1].Value + leftZh + ctp.Groups[3].Value + ctp.Groups[4].Value + rightZh;
+                    return output != norm;
+                }
+            }
+
+            // Status verbose pair: <b><color=...>Header</color></b> <color=...>Desc</color>
+            if (TryTranslateStatusVerbosePair(norm, depth, out output)) return true;
+
+            // [move on] / : done / : N left addenda
+            Match mm = _moveOnSuffixRegex.Match(norm);
+            if (mm.Success)
+            {
+                output = TranslateHeadPrefix(mm.Groups[1].Value, depth) + " [继续]";
+                return output != norm;
+            }
+
+            Match dm = _addendumDoneRegex.Match(norm);
+            if (dm.Success)
+            {
+                output = TranslateHeadPrefix(dm.Groups[1].Value, depth) + "：完成";
+                return output != norm;
+            }
+
+            Match alm = _addendumLeftRegex.Match(norm);
+            if (alm.Success)
+            {
+                output = TranslateHeadPrefix(alm.Groups[1].Value, depth) + "：剩余 " + alm.Groups[2].Value;
+                return output != norm;
+            }
+
+            return false;
+        }
+
+        private static bool TryTranslateStructuralFallbacks(string norm, int depth, out string output)
+        {
+            output = norm;
+            if (depth >= MaxLookupDepth) return false;
+
+            // Comma-separated cost clause list fallback
+            if (TryLookupCostClauseList(norm, depth, out output)) return true;
+
+            // (i) Trailing parentheses: ONLY convert (...) to （...） when at least one side translated
+            if (TryTranslateTrailingParentheses(norm, depth, out output)) return true;
+
+            // (h) Comma "Name, Title" fallback when both sides resolve cleanly
+            if (TryTranslateCommaNameTitle(norm, depth, out output)) return true;
+
+            // (g) Inline <none> fallback
+            if (norm.IndexOf("<none>", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                string noneZh;
+                if (!_ciMap.TryGetValue("<none>", out noneZh) || string.IsNullOrEmpty(noneZh))
+                {
+                    noneZh = "<未绑定>";
+                }
+                string replaced = _literalNoneRegex.Replace(norm, noneZh);
+                if (replaced != norm)
+                {
+                    output = replaced;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool TryTranslateTrailingParentheses(string norm, int depth, out string output)
+        {
+            output = norm;
+            if (depth >= MaxLookupDepth) return false;
+
+            Match m = _trailingParenAsciiRegex.Match(norm);
+            if (!m.Success)
+            {
+                m = _trailingParenFullwidthRegex.Match(norm);
+            }
+            if (!m.Success) return false;
+
+            string leftRaw = m.Groups[1].Value;
+            string rightRaw = m.Groups[2].Value;
+            string leftZh = leftRaw;
+            string rightZh = rightRaw;
+            bool leftChanged = false;
+            bool rightChanged = false;
+
+            if (HasAsciiLettersOutsideTags(leftRaw))
+            {
+                string tmp;
+                if (TranslateFragment(leftRaw, depth + 1, out tmp) && tmp != leftRaw)
+                {
+                    leftZh = tmp;
+                    leftChanged = true;
+                }
+            }
+            if (HasAsciiLettersOutsideTags(rightRaw))
+            {
+                string tmp;
+                if (TranslateFragment(rightRaw, depth + 1, out tmp) && tmp != rightRaw)
+                {
+                    rightZh = tmp;
+                    rightChanged = true;
+                }
+            }
+
+            if (!leftChanged && !rightChanged) return false;
+
+            output = leftZh + "（" + rightZh + "）";
+            return output != norm;
+        }
+
+        private static bool HasSentencePunctuation(string s)
+        {
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (c == '.' || c == '!' || c == '?' || c == ';' || c == ':' ||
+                    c == '。' || c == '！' || c == '？' || c == '；' || c == '：')
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool TryTranslateCommaNameTitle(string norm, int depth, out string output)
+        {
+            output = norm;
+            if (depth >= MaxLookupDepth || norm.IndexOf('\n') >= 0) return false;
+
+            int commaIdx = norm.IndexOf(", ", StringComparison.Ordinal);
+            if (commaIdx <= 0) return false;
+            if (norm.IndexOf(", ", commaIdx + 2, StringComparison.Ordinal) >= 0) return false;
+
+            string leftRaw = norm.Substring(0, commaIdx).Trim();
+            string rightRaw = norm.Substring(commaIdx + 2).Trim();
+            if (leftRaw.Length == 0 || rightRaw.Length == 0) return false;
+            if (HasSentencePunctuation(leftRaw) || HasSentencePunctuation(rightRaw)) return false;
+
+            string leftZh = leftRaw;
+            string rightZh = rightRaw;
+            bool leftChanged = false;
+            bool rightChanged = false;
+
+            if (HasAsciiLettersOutsideTags(leftRaw))
+            {
+                string tmp;
+                if (!TranslateFragment(leftRaw, depth + 1, out tmp) || tmp == leftRaw || HasResidualEnglishWord(tmp))
+                {
+                    return false;
+                }
+                leftZh = tmp;
+                leftChanged = true;
+            }
+            if (HasAsciiLettersOutsideTags(rightRaw))
+            {
+                string tmp;
+                if (!TranslateFragment(rightRaw, depth + 1, out tmp) || tmp == rightRaw || HasResidualEnglishWord(tmp))
+                {
+                    return false;
+                }
+                rightZh = tmp;
+                rightChanged = true;
+            }
+
+            if (!leftChanged && !rightChanged) return false;
+
+            output = leftZh + "，" + rightZh;
+            return output != norm;
         }
 
         private static bool LooksLikeCostClauseList(string text)
@@ -537,27 +1348,19 @@ namespace TBWSimplifiedChinese
             return true;
         }
 
-        private static readonly Regex _danglingLeadingCloseRegex = new Regex(@"^(?:</(?:color|b|i|size|u|s)>)+", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-        private static readonly Regex _danglingTrailingOpenRegex = new Regex(@"(?:<(?:color=[^<>]+|b|i|size=[^<>]+|u|s)>)+$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-        private static readonly Regex _danglingLeadingOpenRegex = new Regex(@"^<(color|b|i|size|u|s)(?:=[^<>]+)?>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-        private static readonly Regex _danglingTrailingCloseRegex = new Regex(@"</(color|b|i|size|u|s)>$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-        private static readonly Regex _trailingSpaceSepRegex = new Regex(@"((?:\s*<space=[^>]+>\s*|\s+)+)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
         private static bool TryTranslateMultiSpriteRow(string norm, int depth, out string output)
         {
             output = norm;
             if (string.IsNullOrEmpty(norm) || depth >= MaxLookupDepth) return false;
 
-            List<int> starts = new List<int>();
-            int pos = 0;
-            while (pos < norm.Length)
+            MatchCollection mc = _spriteTagStartRegex.Matches(norm);
+            if (mc.Count < 2) return false;
+
+            List<int> starts = new List<int>(mc.Count);
+            for (int i = 0; i < mc.Count; i++)
             {
-                int idx = norm.IndexOf("<sprite ", pos, StringComparison.OrdinalIgnoreCase);
-                if (idx < 0) break;
-                starts.Add(idx);
-                pos = idx + 8;
+                starts.Add(mc[i].Index);
             }
-            if (starts.Count < 2) return false;
 
             StringBuilder sb = new StringBuilder(norm.Length + 32);
             bool anyChanged = false;
@@ -621,6 +1424,79 @@ namespace TBWSimplifiedChinese
             return output != norm;
         }
 
+        private static bool IsLeadingOpenUnclosed(string afterOpen, string tagName)
+        {
+            int depth = 1;
+            int pos = 0;
+            int tagNameLen = tagName.Length;
+            while (pos < afterOpen.Length)
+            {
+                int lt = afterOpen.IndexOf('<', pos);
+                if (lt < 0) break;
+                int gt = afterOpen.IndexOf('>', lt + 1);
+                if (gt < 0) break;
+
+                if (lt + 1 + tagNameLen <= gt)
+                {
+                    if (afterOpen[lt + 1] == '/' &&
+                        lt + 2 + tagNameLen == gt &&
+                        string.Compare(afterOpen, lt + 2, tagName, 0, tagNameLen, StringComparison.OrdinalIgnoreCase) == 0)
+                    {
+                        depth--;
+                        if (depth <= 0) return false;
+                    }
+                    else if (afterOpen[lt + 1] != '/' &&
+                             lt + 1 + tagNameLen <= gt &&
+                             string.Compare(afterOpen, lt + 1, tagName, 0, tagNameLen, StringComparison.OrdinalIgnoreCase) == 0)
+                    {
+                        char after = afterOpen[lt + 1 + tagNameLen];
+                        if (after == '>' || after == '=' || after == ' ')
+                        {
+                            depth++;
+                        }
+                    }
+                }
+                pos = gt + 1;
+            }
+            return depth > 0;
+        }
+
+        private static bool IsTrailingCloseUnopened(string beforeClose, string tagName)
+        {
+            int depth = 0;
+            int pos = 0;
+            int tagNameLen = tagName.Length;
+            while (pos < beforeClose.Length)
+            {
+                int lt = beforeClose.IndexOf('<', pos);
+                if (lt < 0) break;
+                int gt = beforeClose.IndexOf('>', lt + 1);
+                if (gt < 0) break;
+
+                if (lt + 1 + tagNameLen <= gt)
+                {
+                    if (beforeClose[lt + 1] == '/' &&
+                        lt + 2 + tagNameLen == gt &&
+                        string.Compare(beforeClose, lt + 2, tagName, 0, tagNameLen, StringComparison.OrdinalIgnoreCase) == 0)
+                    {
+                        if (depth > 0) depth--;
+                    }
+                    else if (beforeClose[lt + 1] != '/' &&
+                             lt + 1 + tagNameLen <= gt &&
+                             string.Compare(beforeClose, lt + 1, tagName, 0, tagNameLen, StringComparison.OrdinalIgnoreCase) == 0)
+                    {
+                        char after = beforeClose[lt + 1 + tagNameLen];
+                        if (after == '>' || after == '=' || after == ' ')
+                        {
+                            depth++;
+                        }
+                    }
+                }
+                pos = gt + 1;
+            }
+            return depth <= 0;
+        }
+
         private static bool TryTranslateLineWithDanglingTags(string line, int depth, out string output)
         {
             output = line;
@@ -630,42 +1506,55 @@ namespace TBWSimplifiedChinese
             string trailing = "";
             string mid = line;
 
-            Match lc = _danglingLeadingCloseRegex.Match(mid);
-            if (lc.Success)
+            bool peeled = true;
+            while (peeled && mid.Length > 0)
             {
-                leading = leading + lc.Value;
-                mid = mid.Substring(lc.Length);
-            }
+                peeled = false;
 
-            Match to = _danglingTrailingOpenRegex.Match(mid);
-            if (to.Success)
-            {
-                trailing = to.Value + trailing;
-                mid = mid.Substring(0, mid.Length - to.Length);
-            }
-
-            Match lo = _danglingLeadingOpenRegex.Match(mid);
-            if (lo.Success)
-            {
-                string tagName = lo.Groups[1].Value;
-                string closeTag = "</" + tagName + ">";
-                string afterOpen = mid.Substring(lo.Length);
-                if (afterOpen.IndexOf(closeTag, StringComparison.OrdinalIgnoreCase) < 0)
+                Match lc = _danglingLeadingCloseRegex.Match(mid);
+                if (lc.Success)
                 {
-                    leading = leading + lo.Value;
-                    mid = afterOpen;
+                    leading = leading + lc.Value;
+                    mid = mid.Substring(lc.Length);
+                    peeled = true;
+                    continue;
                 }
-            }
 
-            Match tc = _danglingTrailingCloseRegex.Match(mid);
-            if (tc.Success)
-            {
-                string tagName = tc.Groups[1].Value;
-                string beforeClose = mid.Substring(0, mid.Length - tc.Length);
-                if (beforeClose.IndexOf("<" + tagName, StringComparison.OrdinalIgnoreCase) < 0)
+                Match to = _danglingTrailingOpenRegex.Match(mid);
+                if (to.Success)
                 {
-                    trailing = tc.Value + trailing;
-                    mid = beforeClose;
+                    trailing = to.Value + trailing;
+                    mid = mid.Substring(0, mid.Length - to.Length);
+                    peeled = true;
+                    continue;
+                }
+
+                Match lo = _danglingLeadingOpenRegex.Match(mid);
+                if (lo.Success)
+                {
+                    string tagName = lo.Groups[1].Value;
+                    string afterOpen = mid.Substring(lo.Length);
+                    if (IsLeadingOpenUnclosed(afterOpen, tagName))
+                    {
+                        leading = leading + lo.Value;
+                        mid = afterOpen;
+                        peeled = true;
+                        continue;
+                    }
+                }
+
+                Match tc = _danglingTrailingCloseRegex.Match(mid);
+                if (tc.Success)
+                {
+                    string tagName = tc.Groups[1].Value;
+                    string beforeClose = mid.Substring(0, mid.Length - tc.Length);
+                    if (IsTrailingCloseUnopened(beforeClose, tagName))
+                    {
+                        trailing = tc.Value + trailing;
+                        mid = beforeClose;
+                        peeled = true;
+                        continue;
+                    }
                 }
             }
 
@@ -708,10 +1597,13 @@ namespace TBWSimplifiedChinese
 
         private static string TranslateHeadPrefix(string head, int depth)
         {
-            if (depth < MaxLookupDepth && !ContainsCjk(head) && HasAsciiLettersOutsideTags(head))
+            if (depth < MaxLookupDepth && HasAsciiLettersOutsideTags(head))
             {
                 string translated;
-                if (TryLookupSingle(head, depth + 1, out translated)) return translated;
+                if (TranslateFragment(head, depth + 1, out translated) && !string.IsNullOrEmpty(translated))
+                {
+                    return translated;
+                }
             }
             return head;
         }
@@ -742,8 +1634,8 @@ namespace TBWSimplifiedChinese
 
             if (headerOut == headerRaw && descOut == descRaw) return false;
 
-            output = "<b><color=#" + svm.Groups[1].Value + ">" + headerOut + "</color></b>" +
-                     svm.Groups[3].Value + "<color=#" + svm.Groups[4].Value + ">" + descOut + "</color>";
+            output = "<b><color=" + svm.Groups[1].Value + ">" + headerOut + "</color></b>" +
+                     svm.Groups[3].Value + "<color=" + svm.Groups[4].Value + ">" + descOut + "</color>";
             return true;
         }
 
@@ -752,8 +1644,12 @@ namespace TBWSimplifiedChinese
             output = input;
             if (string.IsNullOrEmpty(input) || depth > MaxLookupDepth) return false;
 
+            // Stage 1: Exact / whitespace-trimmed / CI lookup
+            if (_exactMap.TryGetValue(input, out output)) return true;
+
             string norm = input.Replace("\r\n", "\n");
-            if (_exactMap.TryGetValue(norm, out output) || _ciMap.TryGetValue(norm, out output)) return true;
+            if (norm != input && _exactMap.TryGetValue(norm, out output)) return true;
+            if (_ciMap.TryGetValue(norm, out output)) return true;
 
             int start = 0;
             while (start < norm.Length && char.IsWhiteSpace(norm[start])) start++;
@@ -763,7 +1659,7 @@ namespace TBWSimplifiedChinese
             {
                 string core = norm.Substring(start, end - start + 1);
                 string coreZh;
-                if (core.Length > 0 && depth < MaxLookupDepth && TryTranslateMixedCjk(core, depth + 1, out coreZh) && coreZh != core)
+                if (core.Length > 0 && depth < MaxLookupDepth && TranslateFragment(core, depth + 1, out coreZh) && coreZh != core)
                 {
                     output = norm.Substring(0, start) + coreZh + norm.Substring(end + 1);
                     return true;
@@ -772,30 +1668,11 @@ namespace TBWSimplifiedChinese
                 return false;
             }
 
+            // Stage 2: Outer decorations BEFORE patterns
             if (TryTranslateWithDecorations(norm, depth, out output)) return true;
 
-            Match mm = _moveOnSuffixRegex.Match(norm);
-            if (mm.Success)
-            {
-                output = TranslateHeadPrefix(mm.Groups[1].Value, depth) + " [继续]";
-                return output != norm;
-            }
-
-            Match dm = _addendumDoneRegex.Match(norm);
-            if (dm.Success)
-            {
-                output = TranslateHeadPrefix(dm.Groups[1].Value, depth) + "：完成";
-                return output != norm;
-            }
-
-            Match alm = _addendumLeftRegex.Match(norm);
-            if (alm.Success)
-            {
-                output = TranslateHeadPrefix(alm.Groups[1].Value, depth) + "：剩余 " + alm.Groups[2].Value;
-                return output != norm;
-            }
-
-            if (TryTranslateStatusVerbosePair(norm, depth, out output)) return true;
+            // Stage 3: Compositional structural handlers BEFORE patterns
+            if (TryTranslateStructural(norm, depth, out output)) return true;
 
             Match cm = _mixedCostPrefixRegex.Match(norm);
             if (cm.Success && depth < MaxLookupDepth)
@@ -821,6 +1698,27 @@ namespace TBWSimplifiedChinese
                 }
             }
 
+            // Stage 4: Patterns with strict progress guard (prevents looping & punctuation-only mutations)
+            int asciiBefore = CountAsciiLettersOutsideTags(norm);
+            int cjkBefore = CountCjkChars(norm);
+            for (int i = 0; i < _patterns.Count; i++)
+            {
+                RegexRule r = _patterns[i];
+                Match m = r.compiled.Match(norm);
+                if (m.Success)
+                {
+                    string candidate = ApplyPatternWithCaptureTranslation(r, norm, m, depth);
+                    if (candidate != norm &&
+                        (CountAsciiLettersOutsideTags(candidate) < asciiBefore || CountCjkChars(candidate) > cjkBefore))
+                    {
+                        output = candidate;
+                        return true;
+                    }
+                }
+            }
+
+            // Stage 5: Compositional fallbacks & multiline
+            if (TryTranslateStructuralFallbacks(norm, depth, out output)) return true;
             if (TryTranslateMultiline(norm, depth, out output)) return true;
 
             output = input;
@@ -829,6 +1727,10 @@ namespace TBWSimplifiedChinese
 
         private static bool TryLookupSingle(string input, int depth, out string output)
         {
+            output = input;
+            if (string.IsNullOrEmpty(input) || depth > MaxLookupDepth) return false;
+
+            // Stage 1: Exact / whitespace-trimmed / CI lookup
             if (_exactMap.TryGetValue(input, out output)) return true;
 
             string norm = input.Replace("\r\n", "\n");
@@ -842,9 +1744,10 @@ namespace TBWSimplifiedChinese
             {
                 string core = norm.Substring(start, end - start + 1);
                 string coreZh;
-                if (_exactMap.TryGetValue(core, out coreZh) ||
-                    _ciMap.TryGetValue(core, out coreZh) ||
-                    (core.Length > 0 && depth < MaxLookupDepth && TryLookupSingle(core, depth + 1, out coreZh)))
+                if (core.Length > 0 &&
+                    (_exactMap.TryGetValue(core, out coreZh) ||
+                     _ciMap.TryGetValue(core, out coreZh) ||
+                     (depth < MaxLookupDepth && TranslateFragment(core, depth + 1, out coreZh))))
                 {
                     output = norm.Substring(0, start) + coreZh + norm.Substring(end + 1);
                     return true;
@@ -855,19 +1758,37 @@ namespace TBWSimplifiedChinese
 
             if (_ciMap.TryGetValue(norm, out output)) return true;
 
+            // (g) Special bare <none> lookup
+            if (string.Equals(norm, "<none>", StringComparison.OrdinalIgnoreCase))
+            {
+                output = "<未绑定>";
+                return true;
+            }
+
+            // Stage 2: Outer decorations strictly BEFORE _patterns (prevents tag relocation by reordering regexes)
+            if (TryTranslateWithDecorations(norm, depth, out output)) return true;
+
+            // Stage 3: Compositional structural handlers BEFORE _patterns
+            if (TryTranslateStructural(norm, depth, out output)) return true;
+
+            // Stage 4: Regex patterns
             for (int i = 0; i < _patterns.Count; i++)
             {
                 RegexRule r = _patterns[i];
                 Match m = r.compiled.Match(norm);
                 if (m.Success)
                 {
-                    output = ApplyPatternWithCaptureTranslation(r, norm, m, depth);
-                    if (output != norm) return true;
+                    string candidate = ApplyPatternWithCaptureTranslation(r, norm, m, depth);
+                    if (candidate != norm)
+                    {
+                        output = candidate;
+                        return true;
+                    }
                 }
             }
 
-            if (TryTranslateStatusVerbosePair(norm, depth, out output)) return true;
-            if (TryTranslateWithDecorations(norm, depth, out output)) return true;
+            // Stage 5: Compositional fallback handlers (cost clause list, trailing parens, Name+Title comma, inline <none>)
+            if (TryTranslateStructuralFallbacks(norm, depth, out output)) return true;
 
             output = input;
             return false;
@@ -875,15 +1796,41 @@ namespace TBWSimplifiedChinese
 
         public static void RecordUntranslated(string text)
         {
+            RecordUntranslatedInternal(text, text, false);
+        }
+
+        private static void RecordUntranslatedInternal(string raw, string translated, bool isPartial)
+        {
+            if (SuppressUntranslatedLog) return;
             if (Plugin.LogUntranslatedConfig == null || !Plugin.LogUntranslatedConfig.Value) return;
-            if (string.IsNullOrEmpty(text)) return;
-            string clean = text.Replace("\r\n", "\\n").Replace("\n", "\\n").Trim();
-            if (clean.Length <= 1 || clean.Length > 400) return;
+            if (string.IsNullOrEmpty(raw)) return;
+
+            string cleanRaw = raw.Replace("\r\n", "\\n").Replace("\r", "\\r").Replace("\n", "\\n").Trim();
+            if (cleanRaw.Length <= 1 || cleanRaw.Length > MaxUntranslatedLogLength) return;
+
+            string entry;
+            if (isPartial)
+            {
+                string cleanOut = string.IsNullOrEmpty(translated)
+                    ? cleanRaw
+                    : translated.Replace("\r\n", "\\n").Replace("\r", "\\r").Replace("\n", "\\n").Trim();
+                if (cleanOut.Length > MaxUntranslatedLogLength)
+                {
+                    cleanOut = cleanOut.Substring(0, MaxUntranslatedLogLength);
+                }
+                entry = (cleanOut == cleanRaw)
+                    ? ("[PARTIAL] " + cleanRaw)
+                    : ("[PARTIAL] " + cleanRaw + " => " + cleanOut);
+            }
+            else
+            {
+                entry = "[MISS] " + cleanRaw;
+            }
 
             lock (_logLock)
             {
-                if (_loggedUntranslated.Contains(clean)) return;
-                _loggedUntranslated.Add(clean);
+                if (_loggedUntranslated.Contains(entry)) return;
+                _loggedUntranslated.Add(entry);
                 _untranslatedDirty = true;
             }
         }

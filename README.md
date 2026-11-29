@@ -23,8 +23,8 @@ A non-destructive **BepInEx 5** localization mod and full translation toolchain 
 
 - **Complete Coverage:**
   - **149 Ink dialogue scripts** (`3,171` dialogue and choice segments) in `translations/ink/`
-  - **3,029 static UI/gameplay/ability/perk/status/tutorial/level entries** (`3,058` runtime keys with `\r\n`/`\r` normalization) in `translations/strings.json`
-  - **608 ordered `.NET` regex rules** (with depth-limited recursive capture-group translation) for formatted/concatenated runtime HUD, tooltips, combat event logs, procedural enemy names, options, and objective text in `translations/patterns.json`
+  - **3,115 static UI/gameplay/ability/perk/status/tutorial/commentary/level entries** (`3,144` runtime keys with `\r\n`/`\r` normalization) in `translations/strings.json`
+  - **517 ordered `.NET` regex rules** (trimmed and deduplicated from `608` via compositional speaker/decoration handling, with depth-limited recursive capture-group translation) for formatted/concatenated runtime HUD, tooltips, combat event logs, procedural enemy names, options, and objective text in `translations/patterns.json`
 - **Role-Matched Bundled Chinese Typography (`fonts/`):**
   - Bundles 4 SIL OFL 1.1 Simplified Chinese typefaces matched to the game's original font roles into `72pt` (`8px` padding) `SDFAA` dynamic `2048x2048` multi-atlas `TMP_FontAsset`s (with Windows OS fallbacks and `fonts/LICENSE.txt`):
     - **Bold UI (`theboldfont*` / `The Bold Font*`):** `tbw_ui_bold.otf` — *Glow Sans SC Condensed Bold* (`v0.93`)
@@ -69,10 +69,11 @@ tbw-zh-cn/
 │   ├── TranslationManager.cs
 │   ├── TextAndInkPatches.cs
 │   └── OptionsUiPatch.cs
-├── scripts/                     # Build, validation, extraction, and assembly tools
+├── scripts/                     # Build, validation, audit, extraction, and assembly tools
 │   ├── build_plugin.ps1
 │   ├── package_release.ps1
 │   ├── validate_ink.ps1
+│   ├── audit_coverage.ps1       # Exhaustive real-DLL coverage & pipeline audit (565 checks)
 │   ├── extract_assets.py
 │   ├── extract_code_strings.ps1
 │   ├── build_and_validate_translations.py
@@ -115,10 +116,16 @@ Optional parameters:
 - `-GameDir "<path>"` — override the game installation directory.
 - `-SkipDeploy` — compile `build\TBWSimplifiedChinese.dll` only without copying to the game folder.
 
-To validate all 149 Ink scripts against the game's `Ink-Libraries.dll` and compile-check all regex rules in `.NET`:
+To validate all 149 Ink scripts against the game's `Ink-Libraries.dll`, verify zero case-insensitive collisions in `strings.json`, and compile/bounds-check all 517 `.NET` regex rules:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\validate_ink.ps1
+```
+
+To run the exhaustive real-DLL coverage audit (`565` checks across all `59` `ConfidenceGoal` classes, `39` `LevelObjective` classes, Developer Commentary, Polaroids, Optional Chats, menus/HUD/EventLog, and pipeline idempotency & tag-balance checks):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\audit_coverage.ps1
 ```
 
 To build, validate, and package a drop-in release archive (`build\TBWSimplifiedChinese-v<version>.zip` + `.sha256`):
@@ -142,7 +149,7 @@ ToggleHotkey = F9
 LogUntranslated = false
 ```
 
-Set `LogUntranslated = true` temporarily to record any unseen English UI strings to `<GameDir>\BepInEx\plugins\TBWSimplifiedChinese\untranslated.log`.
+Set `LogUntranslated = true` temporarily to record unseen (`[MISS]`) or partially translated (`[PARTIAL]`) active-UI English strings to `<GameDir>\BepInEx\plugins\TBWSimplifiedChinese\untranslated.log` (merged across sessions without wiping prior entries).
 
 ## Uninstalling
 

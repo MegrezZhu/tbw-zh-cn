@@ -113,6 +113,25 @@ namespace TBWSimplifiedChinese
             RefreshAllActiveText();
         }
 
+        public static void ScheduleBioStickerAlign(TMP_Text bioText)
+        {
+            if (Instance == null || bioText == null) return;
+            try
+            {
+                Instance.StartCoroutine(DeferredBioStickerAlign(bioText));
+            }
+            catch { }
+        }
+
+        private static IEnumerator DeferredBioStickerAlign(TMP_Text bioText)
+        {
+            yield return null;
+            if (bioText != null && bioText.gameObject != null && bioText.gameObject.activeInHierarchy)
+            {
+                TextAndInkPatches.AlignMapBioStickersImmediate(bioText);
+            }
+        }
+
         private void Update()
         {
             if (ToggleHotkeyConfig != null && ToggleHotkeyConfig.Value != KeyCode.None)
@@ -150,6 +169,8 @@ namespace TBWSimplifiedChinese
 
         public static void RefreshAllActiveText()
         {
+            bool prevSuppress = TranslationManager.SuppressUntranslatedLog;
+            TranslationManager.SuppressUntranslatedLog = true;
             try
             {
                 TMP_Text[] allTmp = Resources.FindObjectsOfTypeAll<TMP_Text>();
@@ -181,6 +202,10 @@ namespace TBWSimplifiedChinese
             catch (Exception ex)
             {
                 if (Log != null) Log.LogWarning("RefreshAllActiveText error: " + ex.Message);
+            }
+            finally
+            {
+                TranslationManager.SuppressUntranslatedLog = prevSuppress;
             }
         }
 

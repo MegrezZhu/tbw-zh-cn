@@ -80,9 +80,13 @@ def main():
             json.dump(ink_json, fh, ensure_ascii=False, separators=(",", ":"))
         assembled_count += 1
 
-    # 2. Merge UI chunks
+    # 2. Merge UI chunks + supplemental dictionary
     strings_out = OrderedDict()
-    for ch_path in sorted(glob.glob(os.path.join(UI_TRANS_DIR, "ui_chunk_*.json"))):
+    ui_files = sorted(glob.glob(os.path.join(UI_TRANS_DIR, "ui_chunk_*.json")))
+    supplemental_path = os.path.join(UI_TRANS_DIR, "ui_supplemental.json")
+    if os.path.exists(supplemental_path):
+        ui_files.append(supplemental_path)
+    for ch_path in ui_files:
         with open(ch_path, "r", encoding="utf-8") as fh:
             d = json.load(fh)
         for k, v in d.items():
@@ -186,10 +190,30 @@ def main():
         "Equipped": "已装备",
         "Locked": "未解锁",
         "Max Level": "满级",
+        "Easy": "简单",
+        "Difficulty: easy": "难度：简单",
+        "\n\n<color=yellow>Press Space so we know you've read this.</color>": "\n\n<color=yellow>按空格键确认你已阅读此提示。</color>",
     }
     for k, v in critical_overrides.items():
-        if k not in strings_out:
-            strings_out[k] = v
+        strings_out[k] = v
+
+    # Validate zero case-insensitive collisions in strings.json (exact CI and CR-normalized CI)
+    ci_groups = {}
+    for k, v in strings_out.items():
+        lk = k.replace("\r\n", "\n").replace("\r", "").lower()
+        nv = v.replace("\r\n", "\n").replace("\r", "")
+        ci_groups.setdefault(lk, []).append((k, nv))
+    ci_collisions = []
+    for lk, items in sorted(ci_groups.items()):
+        distinct_vals = sorted(set(nv for _, nv in items))
+        if len(distinct_vals) > 1:
+            ci_collisions.append((lk, items))
+    if ci_collisions:
+        details = "\n".join(
+            f"  CI collision for {lk!r}: " + ", ".join(f"{k!r}->{v!r}" for k, v in items)
+            for lk, items in ci_collisions[:20]
+        )
+        raise RuntimeError(f"Found {len(ci_collisions)} case-insensitive collision(s) in strings.json:\n{details}")
 
     with open(os.path.join(DEPLOY_DIR, "strings.json"), "w", encoding="utf-8", newline="\n") as fh:
         json.dump(strings_out, fh, ensure_ascii=False, indent=2)
@@ -198,8 +222,37 @@ def main():
     with open(PATTERNS_IN, "r", encoding="utf-8") as fh:
         patterns = json.load(fh)
     assert isinstance(patterns, list) and len(patterns) > 0, "patterns.json must be non-empty list"
-    for p in patterns:
-        assert "pattern" in p and "replacement" in p
+    seen_patterns = {}
+    dup_patterns = []
+    regex_errors = []
+    for idx, p in enumerate(patterns):
+        assert "pattern" in p and "replacement" in p, f"pattern entry {idx} missing pattern/replacement"
+        pat = p["pattern"]
+        rep = p["replacement"]
+        if pat in seen_patterns:
+            dup_patterns.append((seen_patterns[pat], idx, pat))
+        else:
+            seen_patterns[pat] = idx
+        # Python 3.11+ requires global inline flags like (?i) at pattern start; normalize .NET leading ^(?i)
+        py_pat = pat
+        if py_pat.startswith("^(?i)"):
+            py_pat = "(?i)^" + py_pat[5:]
+        try:
+            rx = re.compile(py_pat, re.DOTALL)
+        except re.error as ex:
+            regex_errors.append(f"  [{idx}] compile error ({ex}): {pat!r}")
+            continue
+        for gm in re.finditer(r"(?<!\$)\$(\d+)", rep):
+            gnum = int(gm.group(1))
+            if gnum > rx.groups:
+                regex_errors.append(
+                    f"  [{idx}] invalid group ref ${gnum} (only {rx.groups} capture groups): {pat!r} => {rep!r}"
+                )
+    if dup_patterns:
+        details = "\n".join(f"  dup [{i1}] & [{i2}]: {pat!r}" for i1, i2, pat in dup_patterns[:20])
+        raise RuntimeError(f"Found {len(dup_patterns)} duplicate pattern(s) in patterns.json:\n{details}")
+    if regex_errors:
+        raise RuntimeError(f"Found {len(regex_errors)} invalid regex rule(s) in patterns.json:\n" + "\n".join(regex_errors[:20]))
     out_pat_path = os.path.join(DEPLOY_DIR, "patterns.json")
     if os.path.abspath(PATTERNS_IN) != os.path.abspath(out_pat_path):
         with open(out_pat_path, "w", encoding="utf-8", newline="\n") as fh:

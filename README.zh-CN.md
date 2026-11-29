@@ -23,8 +23,8 @@
 
 - **全量文本覆盖：**
   - **149 个 Ink 对话脚本**（共 `3,171` 条对白与选项片段），位于 `translations/ink/`
-  - **3,029 条静态界面、玩法、技能、专长、状态、教学与关卡词条**（含 `\r\n`/`\r` 归一化共 `3,058` 个运行时键值），位于 `translations/strings.json`
-  - **608 条有序 `.NET` 正则规则**（支持深度受限的递归捕获组翻译），用于动态拼接的战斗 HUD、悬停详情、事件日志、随机敌人名、设置项与目标文本，位于 `translations/patterns.json`
+  - **3,115 条静态界面、玩法、技能、专长、状态、教学、开发者评注与关卡词条**（含 `\r\n`/`\r` 归一化共 `3,144` 个运行时键值），位于 `translations/strings.json`
+  - **517 条有序 `.NET` 正则规则**（借助组合式说话人/富文本装饰处理，由 `608` 条精简去重而来，支持深度受限的递归捕获组翻译），用于动态拼接的战斗 HUD、悬停详情、事件日志、随机敌人名、设置项与目标文本，位于 `translations/patterns.json`
 - **按原版风格角色匹配的中文字体系统（`fonts/`）：**
   - 内置 4 款采用 **SIL OFL 1.1** 协议的简体中文字体，与原版英文字体视觉角色一一对应，并渲染为 `72pt`（`8px` 边距）`SDFAA` 动态 `2048x2048` 多图集 `TMP_FontAsset`（同时保留 Windows 系统字体兜底，详情见 `fonts/LICENSE.txt`）：
     - **粗体界面（`theboldfont*` / `The Bold Font*`）：** `tbw_ui_bold.otf` — *未来荧黑 紧缩体 Bold (Glow Sans SC Condensed Bold v0.93)*
@@ -69,10 +69,11 @@ tbw-zh-cn/
 │   ├── TranslationManager.cs
 │   ├── TextAndInkPatches.cs
 │   └── OptionsUiPatch.cs
-├── scripts/                     # 提取、校验、组装与构建脚本
+├── scripts/                     # 提取、校验、覆盖率审计、组装与构建脚本
 │   ├── build_plugin.ps1
 │   ├── package_release.ps1
 │   ├── validate_ink.ps1
+│   ├── audit_coverage.ps1       # 真实 DLL 全量覆盖率与管线回归审计（565 项检查）
 │   ├── extract_assets.py
 │   ├── extract_code_strings.ps1
 │   ├── build_and_validate_translations.py
@@ -115,10 +116,16 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build_plugin.ps1
 - `-GameDir "<path>"` — 指定自定义游戏安装路径。
 - `-SkipDeploy` — 仅编译生成 `build\TBWSimplifiedChinese.dll`，不复制到游戏目录。
 
-使用游戏自带的 `Ink-Libraries.dll` 校验全部 149 个 Ink 脚本，并在 `.NET` 中预编译校验所有正则规则：
+使用游戏自带的 `Ink-Libraries.dll` 校验全部 149 个 Ink 脚本，检查 `strings.json` 无大小写冲突，并在 `.NET` 中预编译与捕获组越界校验全部 517 条正则规则：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\validate_ink.ps1
+```
+
+针对编译生成的真实插件 DLL 运行全量覆盖率审计（`565` 项检查，覆盖全部 `59` 个 `ConfidenceGoal` 类、`39` 个 `LevelObjective` 类、开发者评注、拍立得照片、可选闲聊、菜单/HUD/事件日志，以及翻译管线幂等性与富文本标签平衡检查）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\audit_coverage.ps1
 ```
 
 一键构建、校验并打包可分发的 Release 压缩包（生成 `build\TBWSimplifiedChinese-v<version>.zip` 与 `.sha256` 校验文件）：
@@ -142,7 +149,7 @@ ToggleHotkey = F9
 LogUntranslated = false
 ```
 
-将 `LogUntranslated = true` 临时开启后，未匹配到的英文 UI 字符串会记录到 `<游戏目录>\BepInEx\plugins\TBWSimplifiedChinese\untranslated.log`，方便排查漏译。
+将 `LogUntranslated = true` 临时开启后，当前可见界面中未匹配（`[MISS]`）或残留未译英文（`[PARTIAL]`）的字符串会记录到 `<游戏目录>\BepInEx\plugins\TBWSimplifiedChinese\untranslated.log`（启动时自动合并历史记录，不会清空先前会话），方便排查漏译。
 
 ## 卸载方式
 

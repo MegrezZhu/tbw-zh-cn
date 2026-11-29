@@ -21,6 +21,13 @@ namespace TBWSimplifiedChinese
         private class BubbleFlag { public bool IsCjk; }
         private static readonly ConditionalWeakTable<object, BubbleFlag> _cjkBubbles = new ConditionalWeakTable<object, BubbleFlag>();
 
+        private class OriginalStickerRect
+        {
+            public Vector2 AnchoredPosition;
+            public Vector2 SizeDelta;
+        }
+        private static readonly ConditionalWeakTable<RectTransform, OriginalStickerRect> _origStickerRects = new ConditionalWeakTable<RectTransform, OriginalStickerRect>();
+
         private const BindingFlags AnyInstance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         private const float CjkCharTimeScale = 0.56f;
         private const float CjkCommaPauseScale = 0.85f;
@@ -34,6 +41,7 @@ namespace TBWSimplifiedChinese
             public bool IsCjk;
             public int PrevWordIndex;
             public string PrevText;
+            public bool PrevSuppressUntranslatedLog;
         }
 
         // Reflection fields for SpeechBubble and WordByWordText (mix of public and private fields in Assembly-CSharp)
@@ -163,10 +171,7 @@ namespace TBWSimplifiedChinese
         private static void PrefixSpeechBubbleSetText(ref string _text, bool _instant)
         {
             if (!Plugin.IsChinese || string.IsNullOrEmpty(_text)) return;
-            if (!TranslationManager.ContainsCjk(_text))
-            {
-                _text = TranslationManager.Translate(_text);
-            }
+            _text = TranslationManager.Translate(_text);
         }
 
         [HarmonyPatch(typeof(SpeechBubble), "SetText", new Type[] { typeof(string), typeof(bool), typeof(SpeechBubble.TextSpeed), typeof(AudioClip) })]
@@ -246,6 +251,8 @@ namespace TBWSimplifiedChinese
         private static void PrefixSpeechBubbleUpdate(SpeechBubble __instance, ref TypewriterUpdateState __state)
         {
             __state = default(TypewriterUpdateState);
+            __state.PrevSuppressUntranslatedLog = TranslationManager.SuppressUntranslatedLog;
+            TranslationManager.SuppressUntranslatedLog = true;
             _suppressNextTypeSound = false;
             if (__instance == null || !GetCjkFlag(__instance)) return;
             try
@@ -274,6 +281,7 @@ namespace TBWSimplifiedChinese
         [HarmonyPostfix]
         private static void PostfixSpeechBubbleUpdate(SpeechBubble __instance, TypewriterUpdateState __state)
         {
+            TranslationManager.SuppressUntranslatedLog = __state.PrevSuppressUntranslatedLog;
             _suppressNextTypeSound = false;
             if (!__state.IsCjk || __instance == null) return;
             try
@@ -350,7 +358,7 @@ namespace TBWSimplifiedChinese
                 {
                     FontPatch.AttachFallbackToFont(t.font);
                 }
-                if (!string.IsNullOrEmpty(ev) && !TranslationManager.ContainsCjk(ev))
+                if (!string.IsNullOrEmpty(ev))
                 {
                     if (t != null) TranslationManager.RememberOriginal(t, ev);
                     string zh = TranslationManager.Translate(ev);
@@ -406,6 +414,8 @@ namespace TBWSimplifiedChinese
         private static void PrefixWordByWordUpdate(WordByWordText __instance, ref TypewriterUpdateState __state)
         {
             __state = default(TypewriterUpdateState);
+            __state.PrevSuppressUntranslatedLog = TranslationManager.SuppressUntranslatedLog;
+            TranslationManager.SuppressUntranslatedLog = true;
             _suppressNextTypeSound = false;
             if (__instance == null || !GetCjkFlag(__instance)) return;
             try
@@ -436,6 +446,7 @@ namespace TBWSimplifiedChinese
         [HarmonyPostfix]
         private static void PostfixWordByWordUpdate(WordByWordText __instance, TypewriterUpdateState __state)
         {
+            TranslationManager.SuppressUntranslatedLog = __state.PrevSuppressUntranslatedLog;
             _suppressNextTypeSound = false;
             if (!__state.IsCjk || __instance == null) return;
             try
@@ -514,14 +525,16 @@ namespace TBWSimplifiedChinese
             if (TranslationManager.SuppressHook || __instance == null || value == null) return;
             if (value.Contains("<alpha=#00>")) return;
 
-            TranslationManager.RememberOriginal(__instance, value);
             if (__instance.font != null)
             {
                 FontPatch.AttachFallbackToFont(__instance.font);
             }
+            if (IsInputFieldTextComponent(__instance)) return;
+
+            TranslationManager.RememberOriginal(__instance, value);
             if (Plugin.IsChinese)
             {
-                value = TranslationManager.Translate(value);
+                value = TranslateWithActiveCheck(__instance, value);
             }
             else
             {
@@ -537,14 +550,16 @@ namespace TBWSimplifiedChinese
             if (TranslationManager.SuppressHook || __instance == null || sourceText == null) return;
             if (sourceText.Contains("<alpha=#00>")) return;
 
-            TranslationManager.RememberOriginal(__instance, sourceText);
             if (__instance.font != null)
             {
                 FontPatch.AttachFallbackToFont(__instance.font);
             }
+            if (IsInputFieldTextComponent(__instance)) return;
+
+            TranslationManager.RememberOriginal(__instance, sourceText);
             if (Plugin.IsChinese)
             {
-                sourceText = TranslationManager.Translate(sourceText);
+                sourceText = TranslateWithActiveCheck(__instance, sourceText);
             }
             else
             {
@@ -560,14 +575,16 @@ namespace TBWSimplifiedChinese
             if (TranslationManager.SuppressHook || __instance == null || sourceText == null) return;
             if (sourceText.Contains("<alpha=#00>")) return;
 
-            TranslationManager.RememberOriginal(__instance, sourceText);
             if (__instance.font != null)
             {
                 FontPatch.AttachFallbackToFont(__instance.font);
             }
+            if (IsInputFieldTextComponent(__instance)) return;
+
+            TranslationManager.RememberOriginal(__instance, sourceText);
             if (Plugin.IsChinese)
             {
-                sourceText = TranslationManager.Translate(sourceText);
+                sourceText = TranslateWithActiveCheck(__instance, sourceText);
             }
             else
             {
@@ -630,7 +647,7 @@ namespace TBWSimplifiedChinese
             TranslationManager.RememberOriginal(__instance, value);
             if (Plugin.IsChinese)
             {
-                value = TranslationManager.Translate(value);
+                value = TranslateWithActiveCheck(__instance, value);
                 if (TranslationManager.ContainsCjk(value) && FontPatch.LegacyChineseFont != null)
                 {
                     __instance.font = FontPatch.LegacyChineseFont;
@@ -666,6 +683,12 @@ namespace TBWSimplifiedChinese
             if (tmp == null) return;
             bool strippedForeignSubMesh = SanitizeSubTextObjectsAny(tmp);
 
+            if (IsInputFieldTextComponent(tmp))
+            {
+                if (strippedForeignSubMesh) tmp.ForceMeshUpdate(true, true);
+                return;
+            }
+
             string cur = tmp.text;
             if (string.IsNullOrEmpty(cur) || cur.Contains("<alpha=#00>"))
             {
@@ -678,7 +701,7 @@ namespace TBWSimplifiedChinese
             string target = cur;
             if (Plugin.IsChinese)
             {
-                target = TranslationManager.Translate(cur);
+                target = TranslateWithActiveCheck(tmp, cur);
             }
             else
             {
@@ -696,6 +719,8 @@ namespace TBWSimplifiedChinese
             {
                 tmp.ForceMeshUpdate(true, true);
             }
+
+            AlignMapBioStickers(tmp);
         }
 
         public static void RefreshLegacyUiText(Text uiText)
@@ -709,7 +734,7 @@ namespace TBWSimplifiedChinese
             string target = cur;
             if (Plugin.IsChinese)
             {
-                target = TranslationManager.Translate(cur);
+                target = TranslateWithActiveCheck(uiText, cur);
                 if (TranslationManager.ContainsCjk(target) && FontPatch.LegacyChineseFont != null)
                 {
                     uiText.font = FontPatch.LegacyChineseFont;
@@ -732,6 +757,57 @@ namespace TBWSimplifiedChinese
         // ------------------------------------------------------------------
         // HELPERS
         // ------------------------------------------------------------------
+        private static bool IsInputFieldTextComponent(TMP_Text tmp)
+        {
+            if (tmp == null) return false;
+            try
+            {
+                Transform t = tmp.transform;
+                int depth = 0;
+                while (t != null && depth < 5)
+                {
+                    TMP_InputField inputField = t.GetComponent<TMP_InputField>();
+                    if (inputField != null)
+                    {
+                        return object.ReferenceEquals(inputField.textComponent, tmp);
+                    }
+                    t = t.parent;
+                    depth++;
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private static bool IsComponentActive(Component component)
+        {
+            if (component == null) return false;
+            try
+            {
+                return component.gameObject != null && component.gameObject.activeInHierarchy;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static string TranslateWithActiveCheck(Component component, string text)
+        {
+            bool prevSuppress = TranslationManager.SuppressUntranslatedLog;
+            if (!prevSuppress && !IsComponentActive(component))
+            {
+                TranslationManager.SuppressUntranslatedLog = true;
+            }
+            try
+            {
+                return TranslationManager.Translate(text);
+            }
+            finally
+            {
+                TranslationManager.SuppressUntranslatedLog = prevSuppress;
+            }
+        }
         private static bool SanitizeSubTextObjectsAny(TMP_Text tmp)
         {
             TextMeshProUGUI ugui = tmp as TextMeshProUGUI;
@@ -1000,6 +1076,199 @@ namespace TBWSimplifiedChinese
 
             FlushPending(tokens, pending);
             return tokens.ToArray();
+        }
+
+        // ------------------------------------------------------------------
+        // 5. CONSPIRACY BOARD BIO STICKER ALIGNMENT
+        // ------------------------------------------------------------------
+        public static void AlignMapBioStickers(TMP_Text bioText)
+        {
+            AlignMapBioStickersImmediate(bioText);
+            if (Plugin.IsChinese && bioText != null && bioText.transform != null &&
+                bioText.transform.parent != null && bioText.transform.parent.parent != null &&
+                bioText.transform.parent.name == "Background" &&
+                bioText.transform.parent.parent.name == "Details" &&
+                IsComponentActive(bioText))
+            {
+                Plugin.ScheduleBioStickerAlign(bioText);
+            }
+        }
+
+        public static void AlignMapBioStickersImmediate(TMP_Text bioText)
+        {
+            if (bioText == null) return;
+            try
+            {
+                Transform t = bioText.transform;
+                if (t == null || t.parent == null || t.parent.parent == null) return;
+                if (t.parent.name != "Background" || t.parent.parent.name != "Details") return;
+
+                RectTransform detailsRt = t.parent.parent as RectTransform;
+                if (detailsRt == null) return;
+
+                List<RectTransform> stickers = null;
+                int childCount = detailsRt.childCount;
+                for (int i = 0; i < childCount; i++)
+                {
+                    Transform ch = detailsRt.GetChild(i);
+                    if (ch != null && ch.name.StartsWith("Stick-on", StringComparison.OrdinalIgnoreCase))
+                    {
+                        RectTransform srt = ch as RectTransform;
+                        if (srt != null)
+                        {
+                            if (stickers == null) stickers = new List<RectTransform>();
+                            stickers.Add(srt);
+                        }
+                    }
+                }
+                if (stickers == null || stickers.Count == 0) return;
+
+                for (int i = 0; i < stickers.Count; i++)
+                {
+                    RectTransform srt = stickers[i];
+                    OriginalStickerRect orig;
+                    if (!_origStickerRects.TryGetValue(srt, out orig))
+                    {
+                        orig = new OriginalStickerRect
+                        {
+                            AnchoredPosition = srt.anchoredPosition,
+                            SizeDelta = srt.sizeDelta
+                        };
+                        _origStickerRects.Add(srt, orig);
+                    }
+                    if (!Plugin.IsChinese)
+                    {
+                        srt.anchoredPosition = orig.AnchoredPosition;
+                        srt.sizeDelta = orig.SizeDelta;
+                    }
+                }
+
+                if (!Plugin.IsChinese || !IsComponentActive(bioText)) return;
+
+                LayoutRebuilder.ForceRebuildLayoutImmediate(detailsRt);
+                bioText.ForceMeshUpdate(true, true);
+
+                string parsed = bioText.GetParsedText();
+                TMP_TextInfo ti = bioText.textInfo;
+                if (string.IsNullOrEmpty(parsed) || ti == null || ti.characterCount == 0) return;
+
+                for (int i = 0; i < stickers.Count; i++)
+                {
+                    RectTransform srt = stickers[i];
+                    OriginalStickerRect orig;
+                    if (!_origStickerRects.TryGetValue(srt, out orig)) continue;
+
+                    TMP_Text stickerTmp = srt.GetComponentInChildren<TMP_Text>(true);
+                    string stxt = stickerTmp != null ? stickerTmp.text : null;
+                    if (string.IsNullOrEmpty(stxt)) continue;
+
+                    float minX, maxX, lineTop, lineBottom, lineMidY;
+                    if (stxt.Contains("搞什么鬼") || stxt.Contains("What the hell, Jen"))
+                    {
+                        if (TryGetPhraseBoundsInText(parsed, ti, "极其、极其年迈", out minX, out maxX, out lineTop, out lineBottom, out lineMidY))
+                        {
+                            srt.sizeDelta = new Vector2(Mathf.Min(orig.SizeDelta.x, 265f), orig.SizeDelta.y);
+                            Vector3 anchorLocal = new Vector3(0.5f * (minX + maxX) + 24f, lineTop + 15f, 0f);
+                            PlaceStickerAtBioLocalPoint(bioText, detailsRt, srt, anchorLocal, true, true);
+                        }
+                    }
+                    else if (stxt.Contains("什么照片") || stxt.Contains("What photo"))
+                    {
+                        if (TryGetPhraseBoundsInText(parsed, ti, "那张照片", out minX, out maxX, out lineTop, out lineBottom, out lineMidY))
+                        {
+                            Vector3 anchorLocal = new Vector3(0f, lineMidY, 0f);
+                            srt.anchoredPosition = new Vector2(orig.AnchoredPosition.x, srt.anchoredPosition.y);
+                            PlaceStickerAtBioLocalPoint(bioText, detailsRt, srt, anchorLocal, false, true);
+                        }
+                    }
+                    else if (stxt.Contains("还在修车") || stxt.Contains("still fix cars"))
+                    {
+                        if (TryGetPhraseBoundsInText(parsed, ti, "修车工", out minX, out maxX, out lineTop, out lineBottom, out lineMidY))
+                        {
+                            Vector3 anchorLocal = new Vector3(0.5f * (minX + maxX), lineBottom - (orig.SizeDelta.y * 0.55f + 4f), 0f);
+                            PlaceStickerAtBioLocalPoint(bioText, detailsRt, srt, anchorLocal, true, true);
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private static bool TryGetPhraseBoundsInText(
+            string parsed,
+            TMP_TextInfo ti,
+            string phrase,
+            out float minX,
+            out float maxX,
+            out float lineTop,
+            out float lineBottom,
+            out float lineMidY)
+        {
+            minX = 0f;
+            maxX = 0f;
+            lineTop = 0f;
+            lineBottom = 0f;
+            lineMidY = 0f;
+
+            int idx = parsed.IndexOf(phrase, StringComparison.Ordinal);
+            if (idx < 0 || idx + phrase.Length > ti.characterCount || ti.characterInfo == null || ti.lineInfo == null)
+            {
+                return false;
+            }
+
+            int targetLine = ti.characterInfo[idx].lineNumber;
+            if (targetLine < 0 || targetLine >= ti.lineCount) return false;
+
+            bool hasChar = false;
+            for (int k = idx; k < idx + phrase.Length; k++)
+            {
+                TMP_CharacterInfo ch = ti.characterInfo[k];
+                if (ch.lineNumber != targetLine) break;
+                float cMin = Mathf.Min(ch.bottomLeft.x, ch.origin);
+                float cMax = Mathf.Max(ch.topRight.x, ch.xAdvance);
+                if (!hasChar)
+                {
+                    minX = cMin;
+                    maxX = cMax;
+                    hasChar = true;
+                }
+                else
+                {
+                    if (cMin < minX) minX = cMin;
+                    if (cMax > maxX) maxX = cMax;
+                }
+            }
+            if (!hasChar) return false;
+
+            TMP_LineInfo li = ti.lineInfo[targetLine];
+            lineTop = li.ascender;
+            lineBottom = li.descender;
+            lineMidY = 0.5f * (li.ascender + li.descender);
+            return true;
+        }
+
+        private static void PlaceStickerAtBioLocalPoint(
+            TMP_Text bioText,
+            RectTransform detailsRt,
+            RectTransform stickerRt,
+            Vector3 bioLocalPt,
+            bool setX,
+            bool setY)
+        {
+            Vector3 worldPt = bioText.transform.TransformPoint(bioLocalPt);
+            Vector3 detailsLocal = detailsRt.InverseTransformPoint(worldPt);
+            Vector2 anchorMid = 0.5f * (stickerRt.anchorMin + stickerRt.anchorMax);
+            Rect dRect = detailsRt.rect;
+            Vector2 anchorInDetails = new Vector2(
+                Mathf.Lerp(dRect.xMin, dRect.xMax, anchorMid.x),
+                Mathf.Lerp(dRect.yMin, dRect.yMax, anchorMid.y)
+            );
+            Vector2 targetAnchored = new Vector2(detailsLocal.x - anchorInDetails.x, detailsLocal.y - anchorInDetails.y);
+            Vector2 cur = stickerRt.anchoredPosition;
+            stickerRt.anchoredPosition = new Vector2(
+                setX ? targetAnchored.x : cur.x,
+                setY ? targetAnchored.y : cur.y
+            );
         }
     }
 }

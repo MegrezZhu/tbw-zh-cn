@@ -16,7 +16,7 @@ Add-Type -Language CSharp -ReferencedAssemblies @(
     (Join-Path $ManagedDir 'Ink-Libraries.dll'),
     (Join-Path $ManagedDir 'netstandard.dll'),
     'System.Web.Extensions'
-) -TypeDefinition @"
+) -TypeDefinition @'
 using System;
 using System.IO;
 using System.Linq;
@@ -82,16 +82,69 @@ public class InkValidator {
 
         var patternsJson = File.ReadAllText(patternsPath);
         var jss = new JavaScriptSerializer();
+        jss.MaxJsonLength = int.MaxValue;
         var patterns = jss.Deserialize<List<PatternEntry>>(patternsJson);
         int compiled = 0;
-        foreach (var p in patterns) {
-            var rx = new Regex(p.pattern, RegexOptions.Compiled);
+        var seenPatterns = new HashSet<string>(StringComparer.Ordinal);
+        var patternErrors = new List<string>();
+        var groupRefRx = new Regex(@"(?<!\$)\$(\d+)", RegexOptions.Compiled);
+        for (int i = 0; i < patterns.Count; i++) {
+            var p = patterns[i];
+            if (p == null || string.IsNullOrEmpty(p.pattern) || p.replacement == null) {
+                patternErrors.Add("[" + i + "] null/empty pattern or replacement");
+                continue;
+            }
+            if (!seenPatterns.Add(p.pattern)) {
+                patternErrors.Add("[" + i + "] duplicate pattern: " + p.pattern);
+            }
+            Regex rx;
+            try {
+                rx = new Regex(p.pattern, RegexOptions.Compiled | RegexOptions.Singleline);
+            } catch (Exception ex) {
+                patternErrors.Add("[" + i + "] regex compile error (" + ex.Message + "): " + p.pattern);
+                continue;
+            }
+            var validGroups = new HashSet<int>(rx.GetGroupNumbers());
+            foreach (Match gm in groupRefRx.Matches(p.replacement)) {
+                int gnum = int.Parse(gm.Groups[1].Value);
+                if (!validGroups.Contains(gnum)) {
+                    patternErrors.Add("[" + i + "] invalid $" + gnum + " reference in replacement for: " + p.pattern);
+                }
+            }
             compiled++;
         }
-        Console.WriteLine("Regex validation: " + compiled + " / " + patterns.Count + " compiled in .NET");
+        Console.WriteLine("Regex validation: " + compiled + " / " + patterns.Count + " compiled in .NET (0 duplicates, 0 invalid $N refs required)");
+        if (patternErrors.Count > 0) {
+            foreach (var pe in patternErrors.Take(20)) Console.WriteLine("  ERR: " + pe);
+            throw new Exception("Pattern validation failed with " + patternErrors.Count + " error(s)");
+        }
+
+        string stringsPath = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(patternsPath), "strings.json");
+        if (File.Exists(stringsPath)) {
+            var stringsDict = jss.Deserialize<Dictionary<string, string>>(File.ReadAllText(stringsPath));
+            var ciMap = new Dictionary<string, KeyValuePair<string, string>>(StringComparer.OrdinalIgnoreCase);
+            var ciErrs = new List<string>();
+            foreach (var kv in stringsDict) {
+                string normKey = kv.Key.Replace("\r\n", "\n").Replace("\r", "");
+                string normVal = (kv.Value ?? "").Replace("\r\n", "\n").Replace("\r", "");
+                KeyValuePair<string, string> existing;
+                if (ciMap.TryGetValue(normKey, out existing)) {
+                    if (existing.Value != normVal) {
+                        ciErrs.Add("CI collision: '" + existing.Key + "' -> '" + existing.Value + "' vs '" + kv.Key + "' -> '" + normVal + "'");
+                    }
+                } else {
+                    ciMap[normKey] = new KeyValuePair<string, string>(kv.Key, normVal);
+                }
+            }
+            Console.WriteLine("Strings validation: " + stringsDict.Count + " entries (" + ciErrs.Count + " CI collisions)");
+            if (ciErrs.Count > 0) {
+                foreach (var ce in ciErrs.Take(20)) Console.WriteLine("  ERR: " + ce);
+                throw new Exception("Strings CI collision validation failed with " + ciErrs.Count + " error(s)");
+            }
+        }
     }
 }
-"@
+'@
 
 [System.Reflection.Assembly]::LoadFrom((Join-Path $ManagedDir 'netstandard.dll')) | Out-Null
 [System.Reflection.Assembly]::LoadFrom((Join-Path $ManagedDir 'Ink-Libraries.dll')) | Out-Null
