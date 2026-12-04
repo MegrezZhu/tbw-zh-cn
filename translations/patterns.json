@@ -680,6 +680,10 @@
     "replacement": "预见\n<color=#505050>失败</color>"
   },
   {
+    "pattern": "^(?i)Foresee\\r?\\n(<color=[^>]+>)(\\d+)\\s+actions?(</color>)?$",
+    "replacement": "预见\n$1$2 次行动$3"
+  },
+  {
     "pattern": "^(?i)Foresee\\r?\\n(<color=[^>]+>)([^\\r\\n<]+?)(</color>)?$",
     "replacement": "预见\n$1$2$3"
   },

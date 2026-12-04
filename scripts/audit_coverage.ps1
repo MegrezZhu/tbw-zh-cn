@@ -906,6 +906,13 @@ public class CoverageAuditor
         AssertTranslated("Regressions", "Case-insensitive FINISH BY THE END OF TURN 2", "FINISH BY THE END OF TURN 2", "在第 2 回合结束前完成关卡");
         AssertTranslated("Regressions", "Already used this turn colored", "<color=red>Already used this turn.</color>", "<color=red>本回合已使用。</color>");
         AssertTranslated("Regressions", "Ability cost + Already used this turn multiline", "Costs 1 Action\n<color=red>Already used this turn.</color>", "消耗 1 行动点\n<color=red>本回合已使用。</color>");
+        AssertTranslated("Regressions", "Foresee 5 predicted actions", "Foresee\n<color=#505050>5 actions</color>", "预见\n<color=#505050>5 次行动</color>");
+        AssertTranslated("Regressions", "Foresee 1 predicted action", "Foresee\n<color=#505050>1 action</color>", "预见\n<color=#505050>1 次行动</color>");
+        AssertTranslated("Regressions", "Foresee 0 predicted actions", "Foresee\n<color=#505050>0 actions</color>", "预见\n<color=#505050>0 次行动</color>");
+        AssertTranslated("Regressions", "Foresee unclosed tag static key", "foresee\n<color=#505050>4 actions", "预见\n<color=#505050>4 次行动");
+        AssertTranslated("Regressions", "Foresee hover description", "See how predicted actions play out before committing.", "在确认前，先查看预计行动的结果。");
+        AssertTranslated("Regressions", "Team unused actions remains Action Points", "Your team has\n<color=#00E37D>3 actions</color> unused", "你的小队还有\n<color=#00E37D>3 个行动点</color>未使用");
+        AssertTranslated("Regressions", "Single player Action Point label unchanged", "1 Action", "1 行动点");
 
         // Negative guards: MUST NOT mangle untranslated English!
         AssertUnchanged("Regressions", "Tracker aimed must NOT become 追踪者·aimed", "Tracker aimed");
