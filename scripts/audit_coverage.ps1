@@ -913,6 +913,18 @@ public class CoverageAuditor
         AssertTranslated("Regressions", "Foresee hover description", "See how predicted actions play out before committing.", "在确认前，先查看预计行动的结果。");
         AssertTranslated("Regressions", "Team unused actions remains Action Points", "Your team has\n<color=#00E37D>3 actions</color> unused", "你的小队还有\n<color=#00E37D>3 个行动点</color>未使用");
         AssertTranslated("Regressions", "Single player Action Point label unchanged", "1 Action", "1 行动点");
+        AssertTranslated("Regressions", "Mana gain annotation plain 1", "1 mana gained", "+1 法力");
+        AssertTranslated("Regressions", "Mana gain annotation plain 2", "2 mana gained", "+2 法力");
+        AssertTranslated("Regressions", "Mana gain annotation Weapons Cache", "1 mana for destroying a Weapons Cache", "+1 法力（因摧毁武器库）");
+        AssertTranslated("Regressions", "Mana gain annotation uppercase Weapons Cache", "1 MANA FOR DESTROYING A WEAPONS CACHE", "+1 法力（因摧毁武器库）");
+        AssertTranslated("Regressions", "Mana gain annotation Stun Coffin", "1 mana for destroying a Stun Coffin", "+1 法力（因摧毁眩晕棺）");
+        AssertTranslated("Regressions", "Mana gain annotation Neutraliser Field", "1 mana for destroying a Neutraliser Field", "+1 法力（因摧毁中和力场）");
+        AssertTranslated("Regressions", "Mana gain event echo plain", "(Zan) 1 mana gained", "（赞恩）+1 法力");
+        AssertTranslated("Regressions", "Mana gain event echo Weapons Cache", "(Zan) 1 mana for destroying a Weapons Cache", "（赞恩）+1 法力（因摧毁武器库）");
+        AssertTranslated("Regressions", "Heavy Turret Rocket Shot 3 damage", "Deals 3 damage and 2 knockback to the tile it hits, destroying any cover. Damages and pushes targets in the blast zone.", "对命中格造成 3 点伤害和 2 格击退，并摧毁任何掩体。同时伤害并推开爆炸范围内的目标。");
+        AssertTranslated("Regressions", "Heavy Turret Rocket Shot 2 damage", "Deals 2 damage and 2 knockback to the tile it hits, destroying any cover. Damages and pushes targets in the blast zone.", "对命中格造成 2 点伤害和 2 格击退，并摧毁任何掩体。同时伤害并推开爆炸范围内的目标。");
+        AssertTranslated("Regressions", "Resume from start of level prompt", "You'll be able to resume from the start of this level.", "你将可以从本关卡的开头继续。");
+        AssertTranslated("Regressions", "Resume from start of mission prompt", "You'll be able to resume from the start of this mission.", "你将可以从本任务的开头继续。");
 
         // Negative guards: MUST NOT mangle untranslated English!
         AssertUnchanged("Regressions", "Tracker aimed must NOT become 追踪者·aimed", "Tracker aimed");

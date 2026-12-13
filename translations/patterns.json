@@ -824,11 +824,11 @@
     "replacement": "DEV：保存本关专长\n$1"
   },
   {
-    "pattern": "^(?i)\\+(\\d+)\\s+mana gained for\\s+([^\\r\\n]+)$",
+    "pattern": "^(?i)\\+?(\\d+)\\s+mana(?:\\s+gained)?\\s+for\\s+([^\\r\\n]+)$",
     "replacement": "+$1 法力（因$2）"
   },
   {
-    "pattern": "^(?i)\\+(\\d+)\\s+mana gained$",
+    "pattern": "^(?i)\\+?(\\d+)\\s+mana\\s+gained$",
     "replacement": "+$1 法力"
   },
   {
@@ -934,6 +934,22 @@
   {
     "pattern": "^(?i)([^\\r\\n]+?)\\s+\\[move on\\]$",
     "replacement": "$1 [继续]"
+  },
+  {
+    "pattern": "^(?i)Deals (\\d+) damage and (\\d+) knockback to the tile it hits, destroying any cover\\. Damages and pushes targets in the blast zone\\.$",
+    "replacement": "对命中格造成 $1 点伤害和 $2 格击退，并摧毁任何掩体。同时伤害并推开爆炸范围内的目标。"
+  },
+  {
+    "pattern": "^(?i)You'll be able to resume from the start of this level\\.\\r?$",
+    "replacement": "你将可以从本关卡的开头继续。"
+  },
+  {
+    "pattern": "^(?i)You'll be able to resume from the start of this mission\\.\\r?$",
+    "replacement": "你将可以从本任务的开头继续。"
+  },
+  {
+    "pattern": "^(?i)You'll be able to resume from the start of this ([^\\r\\n.]+)\\.\\r?$",
+    "replacement": "你将可以从本$1的开头继续。"
   },
   {
     "pattern": "^(?i)(<b><color=[^>]+>)(.+?)(</color></b>)\\s+(<color=[^>]+>)(.*?)(</color>)$",
