@@ -681,6 +681,7 @@ namespace TBWSimplifiedChinese
         public static void RefreshTmpText(TMP_Text tmp)
         {
             if (tmp == null) return;
+            if (tmp.gameObject != null && tmp.gameObject.name == CreditsImageOverlay.OverlayTextObjectName) return;
             bool strippedForeignSubMesh = SanitizeSubTextObjectsAny(tmp);
 
             if (IsInputFieldTextComponent(tmp))

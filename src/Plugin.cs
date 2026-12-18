@@ -198,6 +198,8 @@ namespace TBWSimplifiedChinese
                         TextAndInkPatches.RefreshLegacyUiText(t);
                     }
                 }
+
+                CreditsImageOverlay.RefreshAll();
             }
             catch (Exception ex)
             {

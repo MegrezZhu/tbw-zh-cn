@@ -59,6 +59,13 @@ namespace TBWSimplifiedChinese
             }
         }
 
+        public static TMP_FontAsset GetChineseFontForRole(FontRole role)
+        {
+            TMP_FontAsset font;
+            if (_roleBaseTmpFonts.TryGetValue(role, out font) && font != null) return font;
+            return ChineseTmpFont;
+        }
+
         public static Font LegacyChineseFont
         {
             get { return _legacyUiChineseFont; }

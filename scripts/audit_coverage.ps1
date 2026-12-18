@@ -953,6 +953,124 @@ public class CoverageAuditor
                 "null FieldInfo(s): " + string.Join(", ", nullFields.ToArray()));
         }
 
+        // FontPatch.GetChineseFontForRole & CreditsImageOverlay reflection/encoding sanity
+        Type fontPatchType = pluginAsm.GetType("TBWSimplifiedChinese.FontPatch");
+        AssertCondition("Regressions", "FontPatch.GetChineseFontForRole method exists",
+            fontPatchType != null && fontPatchType.GetMethod("GetChineseFontForRole", BindingFlags.Public | BindingFlags.Static) != null,
+            "method not found");
+
+        Type overlayType = pluginAsm.GetType("TBWSimplifiedChinese.CreditsImageOverlay");
+        AssertCondition("Regressions", "Resolved CreditsImageOverlay type", overlayType != null, "type not found");
+        if (overlayType != null)
+        {
+            PropertyInfo countProp = overlayType.GetProperty("SupportedSpriteCount", BindingFlags.Public | BindingFlags.Static);
+            int spriteCount = countProp != null ? (int)countProp.GetValue(null, null) : -1;
+            AssertCondition("Regressions", "CreditsImageOverlay covers all 8 ending sprites",
+                spriteCount == 8, "got " + spriteCount);
+
+            string[] expectedSprites = new string[]
+            {
+                "credits_rion_reactor",
+                "credits_rion_chapel",
+                "credits_dall_front",
+                "credits_dall_leader",
+                "credits_jen_agency",
+                "credits_jenBanks_agency",
+                "credits_banks_deathcare",
+                "credits_jen_search"
+            };
+
+            FieldInfo specsField = overlayType.GetField("_specs", BindingFlags.NonPublic | BindingFlags.Static);
+            IDictionary specs = specsField != null ? (IDictionary)specsField.GetValue(null) : null;
+            AssertCondition("Regressions", "CreditsImageOverlay._specs initialized", specs != null, "_specs was null");
+            if (specs != null)
+            {
+                var missingSprites = new List<string>();
+                var badPatches = new List<string>();
+                int totalPatches = 0;
+                int totalAnnuli = 0;
+                bool reactorHeadlineOk = false;
+
+                for (int si = 0; si < expectedSprites.Length; si++)
+                {
+                    string key = expectedSprites[si];
+                    if (!specs.Contains(key) || specs[key] == null)
+                    {
+                        missingSprites.Add(key);
+                        continue;
+                    }
+                    object specObj = specs[key];
+                    Type specT = specObj.GetType();
+                    Array annuli = (Array)specT.GetField("Annuli").GetValue(specObj);
+                    if (annuli != null) totalAnnuli += annuli.Length;
+                    Array patches = (Array)specT.GetField("Patches").GetValue(specObj);
+                    if (patches == null || patches.Length == 0)
+                    {
+                        badPatches.Add(key + ": empty patches");
+                        continue;
+                    }
+                    for (int pi = 0; pi < patches.Length; pi++)
+                    {
+                        object pObj = patches.GetValue(pi);
+                        if (pObj == null) { badPatches.Add(key + "[" + pi + "]: null"); continue; }
+                        totalPatches++;
+                        Type pt = pObj.GetType();
+                        float x0 = (float)pt.GetField("X0").GetValue(pObj);
+                        float y0 = (float)pt.GetField("Y0").GetValue(pObj);
+                        float x1 = (float)pt.GetField("X1").GetValue(pObj);
+                        float y1 = (float)pt.GetField("Y1").GetValue(pObj);
+                        float cx = (x0 + x1) * 0.5f;
+                        float cy = (y0 + y1) * 0.5f;
+                        if (!(x0 < x1 && y0 < y1 && cx >= 0f && cx <= 1f && cy >= 0f && cy <= 1f))
+                        {
+                            badPatches.Add(key + "[" + pi + "]: invalid rect");
+                        }
+                        string txt = (string)pt.GetField("Text").GetValue(pObj);
+                        if (!string.IsNullOrEmpty(txt))
+                        {
+                            bool hasCjk = Regex.IsMatch(txt, @"[\u4E00-\u9FFF]");
+                            if (!hasCjk || txt.IndexOf('\uFFFD') >= 0)
+                            {
+                                badPatches.Add(key + "[" + pi + "]: bad CJK/encoding " + Esc(txt));
+                            }
+                            if (key == "credits_rion_reactor" && txt.Contains("反应堆 CEO 里克·加登"))
+                            {
+                                reactorHeadlineOk = true;
+                            }
+                            var tagStack = new Stack<string>();
+                            bool tagsOk = true;
+                            foreach (Match tm in _tagTokenRx.Matches(txt))
+                            {
+                                string tn = tm.Groups[2].Value.ToLowerInvariant();
+                                if (!_pairedTags.Contains(tn)) continue;
+                                if (tm.Groups[1].Value == "/")
+                                {
+                                    if (tagStack.Count == 0 || tagStack.Pop() != tn) { tagsOk = false; break; }
+                                }
+                                else
+                                {
+                                    tagStack.Push(tn);
+                                }
+                            }
+                            if (!tagsOk || tagStack.Count != 0)
+                            {
+                                badPatches.Add(key + "[" + pi + "]: unbalanced tags " + Esc(txt));
+                            }
+                        }
+                    }
+                }
+
+                AssertCondition("Regressions", "CreditsImageOverlay contains all 8 expected sprite keys",
+                    missingSprites.Count == 0, "missing: " + string.Join(", ", missingSprites.ToArray()));
+                AssertCondition("Regressions",
+                    "CreditsImageOverlay geometry, UTF-8 CJK, and rich-text tags (" + totalPatches + " patches, " + totalAnnuli + " annuli)",
+                    totalPatches == 55 && totalAnnuli == 3 && badPatches.Count == 0,
+                    "patches=" + totalPatches + " annuli=" + totalAnnuli + " issues=" + string.Join("; ", badPatches.ToArray()));
+                AssertCondition("Regressions", "CreditsImageOverlay headline decoded cleanly as UTF-8",
+                    reactorHeadlineOk, "expected '反应堆 CEO 里克·加登' in credits_rion_reactor");
+            }
+        }
+
         // ------------------------------------------------------------------
         // Summary
         // ------------------------------------------------------------------
