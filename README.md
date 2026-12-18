@@ -2,40 +2,217 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-A non-destructive **BepInEx 5** localization mod and full translation toolchain adding **Simplified Chinese (`简体中文`)** support to *Tactical Breach Wizards* (Unity `2019.4.41f1` x64 Mono). Original game binaries, Unity `.assets` files, and save data remain untouched.
+A free, non-destructive **Simplified Chinese (`简体中文`)** localization mod for *Tactical Breach Wizards* powered by BepInEx 5. Original game binaries, `.assets` files, and save data are **never modified**. Includes instant **`F9`** EN ↔ ZH switching, an in-game dialogue font toggle, and runtime overlays for the 8 narrative ending illustrations.
+
+[Installation](#installation) · [Updating & Uninstalling](#updating--uninstalling) · [FAQ](#faq) · [Previews](#previews) · [Developer & Build Info](#developer--build-info)
+
+---
+
+## Installation
+
+Setup takes about 2 minutes in **5 steps**. First, download **2 zip files**:
+
+1. **BepInEx 5 (mod loader):** Go to [BepInEx Releases](https://github.com/BepInEx/BepInEx/releases) and download the latest **`BepInEx_win_x64_5.4.x.zip`** (for example `BepInEx_win_x64_5.4.23.6.zip`).
+   > [!IMPORTANT]
+   > Pick **5.4.x `win_x64`** — do **not** download `BepInEx 6` or `x86`.
+2. **This localization mod:** Go to [GitHub Releases](https://github.com/MegrezZhu/tbw-zh-cn/releases) and download the latest **`TBWSimplifiedChinese-v*.zip`** (do **not** download `Source code`).
+
+### Step 1: Open the game root folder
+
+In your Steam library, right-click *Tactical Breach Wizards* → **Manage** → **Browse local files**. The folder that opens is the **game root folder**.
+
+(The default Windows path is usually `C:\Program Files (x86)\Steam\steamapps\common\Tactical Breach Wizards`.)
+
+### Step 2: Install BepInEx 5 and launch the game once
+
+1. Extract `BepInEx_win_x64_5.4.x.zip` **directly** into the game root folder.
+   - Make sure the `BepInEx` folder and `winhttp.dll` sit **directly next to** `Tactical Breach Wizards.exe` — do **not** leave them nested inside an extra `BepInEx_win_x64_xxx` folder.
+   - *Linux / Steam Deck:* In Steam, right-click the game → **Properties** → **Launch Options** and set `WINEDLLOVERRIDES="winhttp=n,b" %command%`.
+2. **Launch the game once** via Steam until the main menu loads, then **exit**.
+   - This first run automatically creates `BepInEx\config\BepInEx.cfg` (it does not exist right after extracting).
+
+### Step 3: Edit `BepInEx.cfg` (required — change one word)
+
+1. Inside the game root folder, open **`BepInEx` → `config`** and find **`BepInEx.cfg`** (if Windows hides file extensions, it appears simply as `BepInEx`).
+   > [!WARNING]
+   > Make sure you open the right file — **not** `doorstop_config.ini` in the game root, and **not** `com.tbw.simplifiedchinese.cfg` in the same folder.
+2. **Right-click** `BepInEx.cfg` → **Open with → Notepad**.
+3. Near the very top (around lines 9–17, or press `Ctrl+F` and search for ASCII `[Chainloader]` or `HideManagerGameObject`), find:
+   ```ini
+   [Chainloader]
+   ...
+   HideManagerGameObject = false
+   ```
+4. Change `false` to **`true`**:
+   ```ini
+   HideManagerGameObject = true
+   ```
+5. Press **`Ctrl+S`** to save and close Notepad.
+
+<details>
+<summary>Why is this setting needed? (optional)</summary>
+
+*Tactical Breach Wizards* uses Unity 2019's New Input System, which causes BepInEx to initialize before Scene 0 finishes loading. Enabling `HideManagerGameObject = true` prevents Unity from destroying the BepInEx manager object early so `Start()`, `Update()`, hotkeys, and scene refreshes run reliably.
+
+</details>
+
+### Step 4: Extract the localization mod
+
+Extract `TBWSimplifiedChinese-v*.zip` **directly** into the same game root folder (if prompted to merge or overwrite folders, choose **Yes**).
+
+Your final folder structure should look like this:
+
+```text
+Tactical Breach Wizards/                 <- game root folder
+├── Tactical Breach Wizards.exe
+├── winhttp.dll                          <- must sit directly here (no extra wrapper folder)
+├── doorstop_config.ini
+└── BepInEx/
+    ├── config/
+    │   └── BepInEx.cfg                  <- edit this file in Step 3
+    ├── core/
+    └── plugins/
+        └── TBWSimplifiedChinese/        <- localization plugin lives here
+            ├── TBWSimplifiedChinese.dll
+            ├── fonts/
+            └── translations/
+```
+
+### Step 5: Launch the game
+
+Launch normally via Steam — the game defaults to **Simplified Chinese (`简体中文`)**.
+
+- **Toggle EN ↔ ZH anytime:** Press **`F9`**, or open **设置 → 游戏设置 → 语言：简体中文** (**Options → Gameplay Options → Language: English**).
+- **Switch dialogue font:** In **设置 → 游戏设置**, switch live between **打字机** (*LXGW Marker Gothic*) and **普通** (*Sarasa UI SC*).
+
+---
+
+## Updating & Uninstalling
+
+- **Update:** Download the newer `TBWSimplifiedChinese-v*.zip` and extract it into the game root folder, overwriting `BepInEx\plugins\TBWSimplifiedChinese\`. No need to reinstall BepInEx or re-edit `BepInEx.cfg`; save data is unaffected.
+- **Remove only this mod:** Delete `BepInEx\plugins\TBWSimplifiedChinese` from the game root folder.
+- **Full uninstall (including BepInEx):** Delete `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version`, `changelog.txt`, and the `BepInEx` folder from the game root folder.
+
+---
+
+## FAQ
+
+<details>
+<summary><strong>1. There is no <code>config</code> folder or <code>BepInEx.cfg</code> inside <code>BepInEx</code>.</strong></summary>
+
+Check these four common causes:
+1. **Extra wrapper folder:** Verify `winhttp.dll` is directly next to `Tactical Breach Wizards.exe`, not nested inside `BepInEx_win_x64_xxx\`.
+2. **Haven't launched the game yet:** Run the game once to the main menu and exit so BepInEx generates `config\BepInEx.cfg`.
+3. **Wrong BepInEx build:** Make sure you installed **BepInEx 5.4.x `win_x64`**, not `BepInEx 6` or `x86`.
+4. **Linux / Steam Deck:** Make sure Steam Launch Options includes `WINEDLLOVERRIDES="winhttp=n,b" %command%`.
+
+</details>
+
+<details>
+<summary><strong>2. I opened a file, but there is no <code>[Chainloader]</code> or <code>HideManagerGameObject</code>.</strong></summary>
+
+A genuine **BepInEx 5.4.x** `BepInEx.cfg` always generates `[Chainloader]` near the top (lines 9–17). If you don't see it:
+1. **Wrong file:** Check that you did not open `doorstop_config.ini` (contains `[General]` / `[UnityMono]`) or `com.tbw.simplifiedchinese.cfg` (contains `[General]` / `[Diagnostics]`).
+2. **Bracket/search mismatch:** Search using plain ASCII `[Chainloader]` or `HideManagerGameObject` (not full-width brackets like `【Chainloader】`).
+3. **Wrong BepInEx version:** Confirm the archive from Step 2 is `BepInEx_win_x64_5.4.x.zip`.
+
+</details>
+
+<details>
+<summary><strong>3. Double-clicking <code>BepInEx.cfg</code> doesn't open it, or I can't see <code>.cfg</code>.</strong></summary>
+
+- `.cfg` files are plain text: **right-click → Open with → Notepad** (or pick "Choose another app" → Notepad).
+- Windows hides known file extensions by default; inside `BepInEx\config\`, the file named `BepInEx` is `BepInEx.cfg`.
+
+</details>
+
+<details>
+<summary><strong>4. The game is still in English / partially untranslated / <code>F9</code> does nothing.</strong></summary>
+
+1. Re-open `BepInEx\config\BepInEx.cfg` and verify `HideManagerGameObject = true` was saved (`Ctrl+S`).
+2. Make sure Step 4 used `TBWSimplifiedChinese-v*.zip` (not GitHub's `Source code` archive) and that `BepInEx\plugins\TBWSimplifiedChinese\` contains `TBWSimplifiedChinese.dll`, `fonts\`, and `translations\`.
+3. To report missing lines, temporarily enable `LogUntranslated = true` under [Plugin Configuration](#plugin-configuration-advanced) and attach `untranslated.log` to an issue.
+
+</details>
+
+<details>
+<summary><strong>5. Does this touch save files or Steam achievements?</strong></summary>
+
+No. It does not modify game `.exe` binaries, `.assets` files, or saves, and does not interfere with Steam achievement logic. Removing it restores the unmodified game.
+
+</details>
+
+---
 
 ## Previews
 
-- **Main Menu (`BoldUI` + `TacticalSans` CRT terminal):**  
+- **Main Menu (Bold UI + Terminal Sans):**  
   ![Main Menu Preview](screenshots/main_menu.png)
-- **Dialogue — Typewriter Font (`对话字体：打字机` / *LXGW Marker Gothic Regular*):**  
+- **Dialogue — Typewriter Font (*LXGW Marker Gothic Regular*):**  
   ![Typewriter Dialogue Preview](screenshots/dialogue_typewriter.png)
-- **Dialogue — Plain Font (`对话字体：普通` / *Sarasa UI SC SemiBold*):**  
+- **Dialogue — Plain Font (*Sarasa UI SC SemiBold*):**  
   ![Plain Dialogue Preview](screenshots/dialogue_plain.png)
 - **Tactical Combat HUD (abilities, cost badges, tooltips, turn phase guide):**  
   ![Combat HUD Preview](screenshots/combat_hud.png)
-- **Level End Summary (`LevelEndPanel` zone-clear banner, objectives, and stats):**  
+- **Level End Summary (zone-clear banner, objectives, and stats):**  
   ![Level End Summary Preview](screenshots/level_end.png)
 - **Gameplay Options (live `语言：简体中文` & `对话字体` toggles):**  
   ![Gameplay Options Preview](screenshots/gameplay_options.png)
 
-## Features
+---
 
-- **Complete Coverage:**
-  - **149 Ink dialogue scripts** (`3,171` dialogue and choice segments) in `translations/ink/`
-  - **3,115 static UI/gameplay/ability/perk/status/tutorial/commentary/level entries** (`3,144` runtime keys with `\r\n`/`\r` normalization) in `translations/strings.json`
-  - **517 ordered `.NET` regex rules** (trimmed and deduplicated from `608` via compositional speaker/decoration handling, with depth-limited recursive capture-group translation) for formatted/concatenated runtime HUD, tooltips, combat event logs, procedural enemy names, options, and objective text in `translations/patterns.json`
-- **Role-Matched Bundled Chinese Typography (`fonts/`):**
-  - Bundles 4 SIL OFL 1.1 Simplified Chinese typefaces matched to the game's original font roles into `72pt` (`8px` padding) `SDFAA` dynamic `2048x2048` multi-atlas `TMP_FontAsset`s (with Windows OS fallbacks and `fonts/LICENSE.txt`):
-    - **Bold UI (`theboldfont*` / `The Bold Font*`):** `tbw_ui_bold.otf` — *Glow Sans SC Condensed Bold* (`v0.93`)
-    - **Heavy Display (`Archivo-Black*`):** `tbw_display_heavy.otf` — *Glow Sans SC Normal Bold* (`v0.93`)
-    - **Typewriter / Dossier (`atwriter*`, `Sitka*`):** `tbw_typewriter.ttf` — *LXGW Marker Gothic Regular (霞鹜漫黑 Regular)* (`v1.012`, `1.02x` scale)
-    - **Tactical Sans & Plain Dialog (`Bahnschrift*`, `OpenSansRegular`, `LiberationSans`, global fallback):** `tbw_tactical_sans.ttf` — *Sarasa UI SC SemiBold* (`v1.0.44`)
-  - Tunes dynamic atlas filtering (`FilterMode.Bilinear`, `anisoLevel = 4`) and per-role fallback material presets (`_FaceDilate`, `_WeightBold`, `_Sharpness`, `UNDERLAY_ON`, `OUTLINE_ON`, `GLOW_ON`) via `TMP_MaterialManager.GetFallbackMaterial` hooks, supports live **`对话字体：打字机` ↔ `普通`** switching, and provides legacy `UnityEngine.UI.Text` fallback.
-- **CJK-Aware Typewriter Animation:** Tokenizes Simplified Chinese character-by-character (1 char per tick) inside `SpeechBubble` and `WordByWordText` with English-matched timing (`0.56x` per-character delay), Chinese punctuation pauses (`，；。！？：……`), balanced sound throttling, `<alpha=#00>` hidden-tail tag protection, and zero spurious ASCII spaces between Chinese characters.
-- **In-Game Language Switcher & Hotkey:** Adds a native `语言：简体中文` / `Language: English` toggle inside **设置 → 游戏设置** (`GameplayOptionsPanel`) and supports pressing `F9` at any time for instant live EN ↔ ZH switching.
+## Highlights
 
-## Repository Layout
+- **Complete Coverage:** All **149 Ink dialogue scripts** (`3,171` dialogue and choice segments), **3,115 static entries** (UI, abilities, perks, statuses, tutorials, developer commentary, polaroids, and levels), and **522 ordered dynamic regex rules** (HUD, tooltips, combat logs, procedural enemy names, and objectives).
+- **Role-Matched Bundled Chinese Fonts:** Bundles 4 **SIL OFL 1.1** Simplified Chinese typefaces (*Glow Sans SC Condensed/Normal Bold*, *LXGW Marker Gothic Regular*, *Sarasa UI SC SemiBold*) matched to the game's original typography, with live in-game dialogue font switching.
+- **CJK Typewriter Cadence:** Reveals Simplified Chinese character-by-character inside `SpeechBubble` and `WordByWordText` with punctuation pauses, balanced typing audio, and zero stray ASCII spaces.
+- **In-Place Ending Credits Overlays:** Renders procedural feathered gradient patches and native `TextMeshProUGUI` Chinese text over the 8 narrative ending illustrations whose English text is baked into `Texture2D` artwork — zero original game artwork redistributed, with live `F9` toggle.
+- **Layout & Alignment Polish:** Normalizes CJK display font baselines to prevent `Outfits` header overlap and dynamically anchors conspiracy board bio stickers to their matching Chinese phrases.
+- **Live Language Toggle:** Switch EN ↔ ZH anytime via **Options → Gameplay Options** or **`F9`**.
+
+---
+
+## Developer & Build Info
+
+This section is for contributors editing translations, inspecting the architecture, or building from source.
+
+### Plugin Configuration (Advanced)
+
+Stored in `<GameDir>\BepInEx\config\com.tbw.simplifiedchinese.cfg` (separate from `BepInEx.cfg` edited in Step 3):
+
+```ini
+[General]
+Language = zh-CN
+ToggleHotkey = F9
+
+[Diagnostics]
+LogUntranslated = false
+```
+
+Set `LogUntranslated = true` temporarily to log unseen (`[MISS]`) or partially translated (`[PARTIAL]`) active-UI English strings to `<GameDir>\BepInEx\plugins\TBWSimplifiedChinese\untranslated.log` (merged across sessions without wiping prior entries).
+
+<details>
+<summary><strong>Technical Specs, Font Roles & Architecture</strong></summary>
+
+- **Target Runtime:** *Tactical Breach Wizards* (Unity `2019.4.41f1` x64 Mono), C# 5.0 / BepInEx 5 / Harmony.
+- **Translation Payload:**
+  - `translations/ink/`: **149** Ink JSON scripts (`3,171` dialogue and choice segments).
+  - `translations/strings.json`: **3,115** static entries (`3,144` runtime exact keys after `\r\n`/`\r` normalization; `0` case-insensitive collisions).
+  - `translations/patterns.json`: **522** ordered `.NET` regex rules (paired with compositional outer-tag/speaker peeling and depth-limited recursive capture translation).
+  - `src/CreditsImageOverlay.cs`: **55** procedural feathered bilinear-gradient patches and **3** clipped circular annuli across the **8** narrative ending sprites (`credits_rion_reactor`, `credits_rion_chapel`, `credits_dall_front`, `credits_dall_leader`, `credits_jen_agency`, `credits_jenBanks_agency`, `credits_banks_deathcare`, `credits_jen_search`), with `preserveAspect` rect fitting, `CanvasGroup.alpha` sync, and `_` glyph preloading for TMP 2.x `<s>` strikethroughs.
+- **Bundled Font Roles (`fonts/`, see `fonts/LICENSE.txt`):** Built as `72pt` (`8px` padding) `SDFAA` dynamic `2048x2048` multi-atlas `TMP_FontAsset`s (with Windows OS fallbacks and legacy `UnityEngine.UI.Text` fallback):
+  - **BoldUI (`theboldfont*` / `The Bold Font*`):** `tbw_ui_bold.otf` — *Glow Sans SC Condensed Bold v0.93* (`0.90x`)
+  - **HeavyDisplay (`Archivo-Black*`):** `tbw_display_heavy.otf` — *Glow Sans SC Normal Bold v0.93* (`0.94x`)
+  - **Typewriter (`atwriter*`, `Sitka*`):** `tbw_typewriter.ttf` — *LXGW Marker Gothic Regular v1.012* (`1.02x`)
+  - **TacticalSans (`Bahnschrift*`, `OpenSansRegular`, `LiberationSans`, global fallback):** `tbw_tactical_sans.ttf` — *Sarasa UI SC SemiBold v1.0.44*
+  - Configures `FilterMode.Bilinear`, `anisoLevel = 4`, and per-role fallback material caps (`_FaceDilate`, `_WeightBold`, `_Sharpness`, `UNDERLAY_ON`, `OUTLINE_ON`, `GLOW_ON`) via `TMP_MaterialManager.GetFallbackMaterial`.
+- **CJK Typewriter:** 1-character tokenization in `SpeechBubble` and `WordByWordText`, `0.56x` per-character delay, punctuation pauses (`，；。！？：……`), every-2nd-character audio throttling, and `<alpha=#00>` hidden-tail tag stripping.
+- See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md), and [`GLOSSARY.md`](GLOSSARY.md) for full details.
+
+</details>
+
+<details>
+<summary><strong>Repository Layout</strong></summary>
 
 ```text
 tbw-zh-cn/
@@ -48,7 +225,7 @@ tbw-zh-cn/
 ├── GLOSSARY.md                  # Canonical terminology & translation guidelines
 ├── .gitignore
 ├── docs/
-│   ├── ARCHITECTURE.md          # Plugin hooks, font fallback, and Ink/UI design
+│   ├── ARCHITECTURE.md          # Plugin hooks, font fallback, overlays & Ink/UI design
 │   └── CONTRIBUTING.md          # Editing translations & updating after game patches
 ├── fonts/                       # Bundled SIL OFL 1.1 Simplified Chinese fonts
 │   ├── LICENSE.txt              # Font credits and SIL OFL 1.1 license text
@@ -56,104 +233,62 @@ tbw-zh-cn/
 │   ├── tbw_display_heavy.otf    # Glow Sans SC Normal Bold
 │   ├── tbw_typewriter.ttf       # LXGW Marker Gothic Regular
 │   └── tbw_tactical_sans.ttf    # Sarasa UI SC SemiBold
-├── screenshots/                 # Project preview screenshots (1920x804 PNG)
-│   ├── main_menu.png
-│   ├── dialogue_typewriter.png
-│   ├── dialogue_plain.png
-│   ├── combat_hud.png
-│   ├── level_end.png
-│   └── gameplay_options.png
+├── screenshots/                 # Project preview screenshots
 ├── src/                         # C# 5.0 BepInEx/Harmony plugin source
 │   ├── Plugin.cs
 │   ├── FontPatch.cs
 │   ├── TranslationManager.cs
 │   ├── TextAndInkPatches.cs
-│   └── OptionsUiPatch.cs
+│   ├── OptionsUiPatch.cs
+│   └── CreditsImageOverlay.cs   # Runtime procedural overlays for 8 ending illustrations
 ├── scripts/                     # Build, validation, audit, extraction, and assembly tools
 │   ├── build_plugin.ps1
 │   ├── package_release.ps1
 │   ├── validate_ink.ps1
-│   ├── audit_coverage.ps1       # Exhaustive real-DLL coverage & pipeline audit (565 checks)
+│   ├── audit_coverage.ps1       # Real-DLL coverage & reflection audit (591 checks)
 │   ├── extract_assets.py
 │   ├── extract_code_strings.ps1
 │   ├── build_and_validate_translations.py
 │   └── translate_workflow.py
-├── translated/                  # Chunked source translations (Ink & UI/Data)
+├── translated/                  # Chunked source translations (Ink & UI/data)
 │   ├── ink_chunks/
 │   └── ui_chunks/
-└── translations/                # Assembled runtime translation assets deployed with the DLL
+└── translations/                # Runtime translation assets deployed with the DLL
     ├── strings.json
     ├── patterns.json
     └── ink/
 ```
 
-## Prerequisites
+</details>
 
-1. **Tactical Breach Wizards** installed via Steam (default: `C:\Program Files (x86)\Steam\steamapps\common\Tactical Breach Wizards`).
-2. **BepInEx 5 (win x64)** extracted into the game root directory (`BepInEx_win_x64_5.4.23.6.zip`).
-   - Important: In `<GameDir>\BepInEx\config\BepInEx.cfg`, set `HideManagerGameObject = true` under `[Chainloader]` so Unity 2019's New Input System startup does not discard the BepInEx manager before `Start()`/`Update()` run.
-3. **Build / Validation Tools (for contributors):**
-   - Windows .NET Framework 4.x `csc.exe` (`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`)
-   - PowerShell 5.1+
-   - Python 3.8+ (standard library only for extraction/assembly scripts)
+<details>
+<summary><strong>Build, Validate & Package (From Source)</strong></summary>
 
-## Installation (Prebuilt Release)
+Requires:
+- Steam installation of *Tactical Breach Wizards* (with `BepInEx 5`)
+- Windows .NET Framework 4.x `csc.exe` (`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`)
+- PowerShell 5.1+
+- Python 3.8+ (standard library only for extraction/assembly scripts)
 
-1. Complete **Prerequisites 1 & 2** above (install *Tactical Breach Wizards* via Steam, extract **BepInEx 5 (win x64)** into the game root directory, and set `HideManagerGameObject = true` under `[Chainloader]` in `<GameDir>\BepInEx\config\BepInEx.cfg`).
-2. Download `TBWSimplifiedChinese-v*.zip` from [GitHub Releases](https://github.com/MegrezZhu/tbw-zh-cn/releases).
-3. Extract the archive directly into the *Tactical Breach Wizards* game root directory so that `BepInEx\plugins\TBWSimplifiedChinese\TBWSimplifiedChinese.dll`, `translations\`, and `fonts\` are placed inside `BepInEx\plugins\`.
-4. Launch the game normally via Steam (it defaults to **Simplified Chinese (`zh-CN`)**; toggle anytime via **设置 → 游戏设置** or **`F9`**).
-
-## Build & Deploy (From Source)
-
-Run from the repository root (`E:\dev\tbw-zh-cn`):
+Run from the repository root:
 
 ```powershell
+# Compile and deploy (optional: -GameDir "<path>", -SkipDeploy for build\ only)
 powershell -ExecutionPolicy Bypass -File .\scripts\build_plugin.ps1
-```
 
-Optional parameters:
-- `-GameDir "<path>"` — override the game installation directory.
-- `-SkipDeploy` — compile `build\TBWSimplifiedChinese.dll` only without copying to the game folder.
-
-To validate all 149 Ink scripts against the game's `Ink-Libraries.dll`, verify zero case-insensitive collisions in `strings.json`, and compile/bounds-check all 517 `.NET` regex rules:
-
-```powershell
+# Validate 149 Ink scripts, 3,115 static strings (0 CI collisions), and 522 .NET regexes
 powershell -ExecutionPolicy Bypass -File .\scripts\validate_ink.ps1
-```
 
-To run the exhaustive real-DLL coverage audit (`565` checks across all `59` `ConfidenceGoal` classes, `39` `LevelObjective` classes, Developer Commentary, Polaroids, Optional Chats, menus/HUD/EventLog, and pipeline idempotency & tag-balance checks):
-
-```powershell
+# Run exhaustive real-DLL coverage and reflection audit (591 checks)
 powershell -ExecutionPolicy Bypass -File .\scripts\audit_coverage.ps1
-```
 
-To build, validate, and package a drop-in release archive (`build\TBWSimplifiedChinese-v<version>.zip` + `.sha256`):
-
-```powershell
+# Build, validate, and package a drop-in archive (build\TBWSimplifiedChinese-v<version>.zip + .sha256)
 powershell -ExecutionPolicy Bypass -File .\scripts\package_release.ps1
 ```
 
-## Usage & Configuration
+</details>
 
-- Launch *Tactical Breach Wizards* normally via Steam — it defaults to **Simplified Chinese (`zh-CN`)**.
-- Switch languages anytime via **设置 → 游戏设置 → 语言：简体中文** (or **Options → Gameplay Options → Language: English**), or press **`F9`**.
-- Configuration is stored in `<GameDir>\BepInEx\config\com.tbw.simplifiedchinese.cfg`:
-
-```ini
-[General]
-Language = zh-CN
-ToggleHotkey = F9
-
-[Diagnostics]
-LogUntranslated = false
-```
-
-Set `LogUntranslated = true` temporarily to record unseen (`[MISS]`) or partially translated (`[PARTIAL]`) active-UI English strings to `<GameDir>\BepInEx\plugins\TBWSimplifiedChinese\untranslated.log` (merged across sessions without wiping prior entries).
-
-## Uninstalling
-
-To revert the game to unmodified English, remove `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version`, `changelog.txt`, and the `BepInEx` folder from the game installation directory (or delete `BepInEx\plugins\TBWSimplifiedChinese` to disable only this plugin).
+---
 
 ## License & Disclaimer
 
