@@ -17,7 +17,7 @@ namespace TBWSimplifiedChinese
     {
         public const string PluginGuid = "com.tbw.simplifiedchinese";
         public const string PluginName = "Tactical Breach Wizards Simplified Chinese";
-        public const string PluginVersion = "1.0.2";
+        public const string PluginVersion = "1.0.3";
 
         public static Plugin Instance { get; private set; }
         public static ManualLogSource Log { get; private set; }
